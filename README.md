@@ -3,11 +3,11 @@
 A web version of EcoSort: **React + TypeScript** frontend, **Django + Django REST
 Framework** backend.
 
-The original mobile app and Fastify API live in the repository root and are
-untouched. This folder is a separate, self-contained port of the same product.
+This repository is the web version of EcoSort: a separate, self-contained
+port of the same product. The original mobile app and Fastify API are not
+part of this repository; they are kept separately.
 
 ```
-web/
 ├── backend/     Django + DRF API (SQLite by default)
 ├── frontend/    React + Vite + TypeScript SPA
 └── README.md
@@ -38,7 +38,7 @@ Two terminals.
 **1. Backend**
 
 ```bash
-cd web/backend
+cd backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python manage.py migrate
@@ -49,7 +49,7 @@ python3 -m venv .venv
 **2. Frontend**
 
 ```bash
-cd web/frontend
+cd frontend
 npm install
 npm run dev                                # http://localhost:5175
 ```
@@ -78,7 +78,7 @@ by EcoSort (or by the seeder) -- there is no public path to those roles.
 ## Tests
 
 ```bash
-cd web/backend
+cd backend
 .venv/bin/python manage.py test api
 ```
 
