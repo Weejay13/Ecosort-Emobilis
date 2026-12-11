@@ -1,0 +1,5 @@
+Django>=5.2,<6
+djangorestframework>=3.16
+django-cors-headers>=4.7
+drf-spectacular>=0.28
+eth-account>=0.13
