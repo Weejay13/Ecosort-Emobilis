@@ -240,14 +240,6 @@ export default function WalletPage() {
             : ''}
           .
         </p>
-        {chain.simulated ? (
-          <div className="mt-md">
-            <Caveat tone="simulated">
-              The blockchain is simulated. No network is contacted, so nothing here is on a real
-              chain.
-            </Caveat>
-          </div>
-        ) : null}
       </Card>
 
       <SectionHeader title="Cash out" />

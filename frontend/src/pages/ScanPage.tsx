@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Camera, Image as ImageIcon, ScanLine } from 'lucide-react'
+import { Camera, Image as ImageIcon, RefreshCw, ScanLine } from 'lucide-react'
 import { api, ApiError } from '../api'
 import { compressImage, describeSize } from '../compress'
 import { useSession } from '../session'
-import { Button, Card, Caveat, ErrorNote } from '../ui'
+import { Button, Card, Caveat, ErrorNote, Modal } from '../ui'
 
 export default function ScanPage() {
   const navigate = useNavigate()
   const { user } = useSession()
   const inputRef = useRef<HTMLInputElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
 
   const [file, setFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
@@ -20,6 +22,11 @@ export default function ScanPage() {
   const [lastSize, setLastSize] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  const [cameraOpen, setCameraOpen] = useState(false)
+  const [cameraReady, setCameraReady] = useState(false)
+  const [cameraError, setCameraError] = useState<string | null>(null)
+  const [cameraAttempt, setCameraAttempt] = useState(0)
+
   const isVerifier = user?.role === 'collector' || user?.role === 'recycler'
 
   useEffect(() => {
@@ -27,6 +34,108 @@ export default function ScanPage() {
       if (previewUrl) URL.revokeObjectURL(previewUrl)
     }
   }, [previewUrl])
+
+  useEffect(() => {
+    if (!cameraOpen) return
+    let cancelled = false
+    let stream: MediaStream | null = null
+    setCameraError(null)
+    setCameraReady(false)
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError(
+        'Camera access needs HTTPS or localhost. Open the app at localhost or over HTTPS and try again.',
+      )
+      return
+    }
+
+    navigator.mediaDevices
+      .getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 960 },
+        },
+      })
+      .then((next) => {
+        if (cancelled) {
+          next.getTracks().forEach((track) => track.stop())
+          return
+        }
+        stream = next
+        streamRef.current = next
+        if (videoRef.current) {
+          videoRef.current.srcObject = next
+          void videoRef.current.play().catch(() => undefined)
+        }
+        setCameraReady(true)
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        const name = err instanceof DOMException ? err.name : ''
+        setCameraError(
+          name === 'NotAllowedError'
+            ? 'Camera access was blocked. Allow it in your browser, then try again.'
+            : name === 'NotFoundError' || name === 'OverconstrainedError'
+              ? 'No camera was found on this device.'
+              : 'The camera could not be started. Check that no other app is using it.',
+        )
+      })
+
+    return () => {
+      cancelled = true
+      if (stream) stream.getTracks().forEach((track) => track.stop())
+      if (streamRef.current === stream) streamRef.current = null
+      if (videoRef.current && videoRef.current.srcObject === stream) {
+        videoRef.current.srcObject = null
+      }
+    }
+  }, [cameraOpen, cameraAttempt])
+
+  function openCamera() {
+    setCameraError(null)
+    setCameraReady(false)
+    setCameraAttempt((attempt) => attempt + 1)
+    setCameraOpen(true)
+  }
+
+  function closeCamera() {
+    streamRef.current?.getTracks().forEach((track) => track.stop())
+    streamRef.current = null
+    setCameraReady(false)
+    setCameraOpen(false)
+  }
+
+  function capturePhoto() {
+    const video = videoRef.current
+    if (!video || !video.videoWidth || !video.videoHeight) return
+
+    const scale = Math.min(1, 1280 / video.videoWidth)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(video.videoWidth * scale)
+    canvas.height = Math.round(video.videoHeight * scale)
+    const context = canvas.getContext('2d')
+    if (!context) {
+      setCameraError('This browser could not capture the camera frame.')
+      return
+    }
+
+    context.drawImage(video, 0, 0, canvas.width, canvas.height)
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          setCameraError('This browser could not capture the camera frame.')
+          return
+        }
+        const photo = new File([blob], `ecosort-${Date.now()}.jpg`, { type: 'image/jpeg' })
+        closeCamera()
+        acceptFile(photo)
+      },
+      'image/jpeg',
+      0.92,
+    )
+  }
 
   function acceptFile(next: File | null | undefined) {
     if (!next) return
@@ -111,6 +220,15 @@ export default function ScanPage() {
               <Button variant="secondary" size="sm" onClick={() => inputRef.current?.click()}>
                 Choose another
               </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                icon={<Camera size={14} />}
+                onClick={openCamera}
+              >
+                Retake with camera
+              </Button>
               <Button variant="ghost" size="sm" onClick={() => void submit()} loading={busy}>
                 Identify this item
               </Button>
@@ -154,6 +272,22 @@ export default function ScanPage() {
         </div>
       )}
 
+      {!previewUrl ? (
+        <div className="scan-camera-row mt-sm">
+          <Button
+            type="button"
+            variant="secondary"
+            icon={<Camera size={15} />}
+            onClick={openCamera}
+          >
+            Take a photo with your camera
+          </Button>
+          <span className="tiny muted">
+            Uses your laptop webcam, or the camera on a phone.
+          </span>
+        </div>
+      ) : null}
+
       <Card className="mt-md">
         <label className="field" style={{ marginBottom: 0 }}>
           <span className="field-label">Hint (optional, development only)</span>
@@ -192,6 +326,54 @@ export default function ScanPage() {
           photographing rubbish and claiming tokens.
         </p>
       </Card>
+
+      <Modal open={cameraOpen} onClose={closeCamera} title="Take a photo">
+        <div className="stack-sm">
+          {cameraError ? (
+            <>
+              <ErrorNote message={cameraError} />
+              <Button
+                type="button"
+                block
+                variant="secondary"
+                icon={<RefreshCw size={15} />}
+                onClick={() => setCameraAttempt((attempt) => attempt + 1)}
+              >
+                Try again
+              </Button>
+            </>
+          ) : (
+            <>
+              <div className="camera-frame">
+                <video
+                  ref={videoRef}
+                  className="camera-video"
+                  autoPlay
+                  muted
+                  playsInline
+                />
+                {!cameraReady ? (
+                  <div className="camera-loading">
+                    <span className="spinner spinner-sm" /> Starting camera…
+                  </div>
+                ) : null}
+              </div>
+              <p className="tiny muted">
+                Hold the item inside the frame, then capture. Only the still photo is uploaded.
+              </p>
+              <Button
+                type="button"
+                block
+                icon={<Camera size={15} />}
+                disabled={!cameraReady}
+                onClick={capturePhoto}
+              >
+                Capture photo
+              </Button>
+            </>
+          )}
+        </div>
+      </Modal>
     </>
   )
 }
