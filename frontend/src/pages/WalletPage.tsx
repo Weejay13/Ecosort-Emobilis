@@ -480,9 +480,7 @@ export default function WalletPage() {
         <p className="tiny muted mt-sm" style={{ lineHeight: 1.6 }}>
           {!walletAddress
             ? 'No wallet linked yet, so a confirmed reward cannot be issued to you yet.'
-            : walletAddress.startsWith('0x000000000000000000000000000000')
-              ? 'This is a seeded demo address. Nobody controls it, and nothing can be delivered to it.'
-              : 'Tokens are issued to this address when your items are confirmed.'}
+            : 'Tokens are issued to this address when your items are confirmed.'}
         </p>
       </Card>
 

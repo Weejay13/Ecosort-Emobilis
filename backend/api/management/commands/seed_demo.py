@@ -48,11 +48,13 @@ SITES = [
     },
 ]
 
+# Checksummed display addresses. No private keys are held for these accounts:
+# the local minter is a database double, so they are never used to sign anything.
 DEMO_WALLET = {
-    'household': '0x00000000000000000000000000000000000000aa',
-    'business': '0x00000000000000000000000000000000000000bb',
-    'collector': '0x00000000000000000000000000000000000000cc',
-    'recycler': '0x00000000000000000000000000000000000000dd',
+    'household': '0xEfaBe6ceaAC902c03ebe941b6e385ef3d087a240',
+    'business': '0x70e0004C168f790d1Cb13C513A88509dfd564BcB',
+    'collector': '0x3031952f55785A66dA92D471cB2516B4ce05fddf',
+    'recycler': '0x49A70C16Feb218C3FA998009154a0FB8A141c0DD',
 }
 
 HOUSEHOLD_HISTORY = [
