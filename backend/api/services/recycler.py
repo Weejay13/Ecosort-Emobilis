@@ -126,6 +126,39 @@ def dashboard(user: User, window_days: int = 30, collection_point_id: str | None
     }
 
 
+def public_recent_confirmations(limit: int = 8) -> list[dict]:
+    """Recent confirmations for the public landing-page ticker.
+
+    Deliberately anonymised: material, outcome, weight, minted amount, site
+    name and time only -- no user, collector, scan, code or transaction ids.
+    """
+    limit = _clamp(limit or 8, 1, 20)
+    events = (
+        VerificationEvent.objects.select_related('scan', 'scan__reward', 'collection_point')
+        .order_by('-created_at')[:limit]
+    )
+    out = []
+    for event in events:
+        reward = getattr(event.scan, 'reward', None)
+        out.append(
+            {
+                'id': event.id,
+                'material': event.scan.material,
+                'observedMaterial': event.observed_material,
+                'outcome': event.outcome,
+                'weightGrams': event.weight_grams,
+                'rewardAmount': amount_str(reward.amount)
+                if reward is not None and reward.status == 'minted'
+                else None,
+                'siteName': event.collection_point.name
+                if event.collection_point_id
+                else 'EcoSort site',
+                'createdAt': iso(event.created_at),
+            }
+        )
+    return out
+
+
 def recent_verifications(user: User, limit: int = 25) -> list[dict]:
     if not user.can_verify:
         raise ApiError.forbidden('Verification history is for collectors and recyclers.')

@@ -15,6 +15,7 @@ import type {
   Material,
   MpesaConfig,
   MpesaPayout,
+  PublicConfirmation,
   RatesResponse,
 } from './types'
 
@@ -78,6 +79,10 @@ async function request<T>(
 export const api = {
   rates(): Promise<RatesResponse> {
     return request('/api/v1/rates/')
+  },
+
+  recentConfirmations(limit = 8): Promise<{ confirmations: PublicConfirmation[] }> {
+    return request(`/api/v1/public/recent-confirmations/?limit=${limit}`)
   },
 
   register(input: {

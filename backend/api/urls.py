@@ -6,6 +6,7 @@ urlpatterns = [
     # public
     path('health/', views.HealthView.as_view()),
     path('api/v1/rates/', views.RatesView.as_view()),
+    path('api/v1/public/recent-confirmations/', views.PublicRecentConfirmationsView.as_view()),
     path('api/v1/auth/register/', views.RegisterView.as_view()),
     path('api/v1/auth/login/', views.LoginView.as_view()),
     # authenticated

@@ -382,6 +382,23 @@ class RecyclerVerificationsView(APIView):
         return Response({'verifications': recycler_service.recent_verifications(user, limit)})
 
 
+class PublicRecentConfirmationsView(APIView):
+    """Anonymised recent confirmations for the landing-page ticker."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        tags=['public'],
+        summary='Recent confirmations (anonymised public ticker)',
+        parameters=[OpenApiParameter('limit', OpenApiTypes.INT, description='Default 8, max 20')],
+        responses={200: OpenApiTypes.OBJECT},
+    )
+    def get(self, request):
+        limit = clamp_int(request.query_params.get('limit'), 8, 1, 20)
+        return Response({'confirmations': recycler_service.public_recent_confirmations(limit)})
+
+
 # ---------------------------------------------------------------------------
 # Ops
 # ---------------------------------------------------------------------------

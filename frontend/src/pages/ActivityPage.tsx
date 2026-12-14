@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight, Recycle, ShieldCheck, Wallet as WalletIcon } from 'lucide-react'
+import { ChevronRight, Download, Recycle, ShieldCheck, Wallet as WalletIcon } from 'lucide-react'
 import { api, ApiError } from '../api'
+import { downloadCsv } from '../csv'
 import { relativeTime } from '../format'
 import { useSession } from '../session'
 import type { Scan, ScanStatus } from '../types'
@@ -14,6 +15,7 @@ import {
   SectionHeader,
   Spinner,
   StatusChip,
+  useToast,
 } from '../ui'
 
 const FILTERS: Array<{ key: 'all' | ScanStatus; label: string }> = [
@@ -26,6 +28,7 @@ const FILTERS: Array<{ key: 'all' | ScanStatus; label: string }> = [
 
 export default function ActivityPage() {
   const { user } = useSession()
+  const toast = useToast()
   const [scans, setScans] = useState<Scan[]>([])
   const [filter, setFilter] = useState<'all' | ScanStatus>('all')
   const [loading, setLoading] = useState(true)
@@ -66,6 +69,24 @@ export default function ActivityPage() {
 
   const isVerifier = user?.role === 'collector' || user?.role === 'recycler'
 
+  function exportCsv() {
+    downloadCsv('ecosort-scans.csv', [
+      ['Scanned at', 'Material', 'Label', 'Status', 'Confidence', 'Verification code', 'Expires at'],
+      ...visible.map((scan) => [
+        new Date(scan.scannedAt).toISOString(),
+        MATERIAL_LABELS[scan.material],
+        scan.materialLabel ?? '',
+        scan.status,
+        `${Math.round(scan.confidenceScore * 100)}%`,
+        scan.verificationCode,
+        new Date(scan.expiresAt).toISOString(),
+      ]),
+    ])
+    toast.push(
+      `Exported ${visible.length} scan${visible.length === 1 ? '' : 's'} to CSV.`,
+    )
+  }
+
   return (
     <>
       <div className="page-header">
@@ -74,6 +95,16 @@ export default function ActivityPage() {
           <p className="page-subtitle">
             {user?.name} · {user?.role}
           </p>
+        </div>
+        <div className="header-actions">
+          <Button
+            variant="secondary"
+            icon={<Download size={15} />}
+            disabled={visible.length === 0}
+            onClick={exportCsv}
+          >
+            Export CSV
+          </Button>
         </div>
       </div>
 

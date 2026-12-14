@@ -15,6 +15,7 @@ export default function PointsPage() {
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [materialFilter, setMaterialFilter] = useState<Material | 'all'>('all')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -56,6 +57,33 @@ export default function PointsPage() {
   )
 
   const filtersActive = query.trim() !== '' || materialFilter !== 'all'
+
+  const selectedPoint =
+    visible.find((point) => point.id === selectedId) ?? visible[0] ?? null
+
+  useEffect(() => {
+    if (visible.length > 0 && !visible.some((point) => point.id === selectedId)) {
+      setSelectedId(visible[0].id)
+    }
+  }, [visible, selectedId])
+
+  const mapUrl = useMemo(() => {
+    if (!selectedPoint) return null
+    const lats = visible.map((point) => point.lat)
+    const lngs = visible.map((point) => point.lng)
+    if (coords) {
+      lats.push(coords.lat)
+      lngs.push(coords.lng)
+    }
+    const minLat = Math.min(...lats)
+    const maxLat = Math.max(...lats)
+    const minLng = Math.min(...lngs)
+    const maxLng = Math.max(...lngs)
+    const padLat = Math.max((maxLat - minLat) * 0.08, 0.004)
+    const padLng = Math.max((maxLng - minLng) * 0.08, 0.004)
+    const bbox = `${minLng - padLng},${minLat - padLat},${maxLng + padLng},${maxLat + padLat}`
+    return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${selectedPoint.lat}%2C${selectedPoint.lng}`
+  }, [selectedPoint, visible, coords])
 
   function clearFilters() {
     setQuery('')
@@ -142,6 +170,23 @@ export default function PointsPage() {
         </Card>
       ) : null}
 
+      {!loading && selectedPoint && mapUrl ? (
+        <Card className="mb-md">
+          <div className="row-between mb-sm">
+            <strong>Site map</strong>
+            <span className="small muted">
+              {selectedPoint.name} · {selectedPoint.address}
+            </span>
+          </div>
+          <iframe
+            title={`Map showing ${selectedPoint.name}`}
+            src={mapUrl}
+            style={{ width: '100%', height: 320, border: 0, borderRadius: 12, display: 'block' }}
+            loading="lazy"
+          />
+        </Card>
+      ) : null}
+
       {loading ? (
         <Spinner label="Loading collection points…" />
       ) : points.length === 0 ? (
@@ -161,7 +206,10 @@ export default function PointsPage() {
       ) : (
         <div className="grid grid-2">
           {visible.map((point) => (
-            <Card key={point.id}>
+            <Card
+              key={point.id}
+              className={point.id === selectedPoint?.id ? 'point-card-selected' : ''}
+            >
               <div className="row" style={{ alignItems: 'flex-start' }}>
                 <span className="material-badge">
                   <MapPin size={18} />
@@ -189,14 +237,23 @@ export default function PointsPage() {
                     ))}
                     {point.isDemo ? <DemoTag /> : null}
                   </div>
-                  <a
-                    className="link-button mt-md"
-                    href={`https://www.openstreetmap.org/?mlat=${point.lat}&mlon=${point.lng}#map=17/${point.lat}/${point.lng}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Open in maps
-                  </a>
+                  <div className="row wrap mt-md" style={{ gap: 16 }}>
+                    <a
+                      className="link-button"
+                      href={`https://www.openstreetmap.org/?mlat=${point.lat}&mlon=${point.lng}#map=17/${point.lat}/${point.lng}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open in maps
+                    </a>
+                    <button
+                      className="link-button"
+                      onClick={() => setSelectedId(point.id)}
+                      disabled={point.id === selectedPoint?.id}
+                    >
+                      {point.id === selectedPoint?.id ? 'On map' : 'Show on map'}
+                    </button>
+                  </div>
                 </div>
               </div>
             </Card>

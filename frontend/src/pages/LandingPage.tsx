@@ -12,9 +12,9 @@ import {
   Wallet,
 } from 'lucide-react'
 import { api } from '../api'
-import { formatEst } from '../format'
+import { formatEst, formatWeight, relativeTime } from '../format'
 import { MATERIALS, MATERIAL_ICONS, MATERIAL_LABELS } from '../types'
-import type { RatesResponse } from '../types'
+import type { PublicConfirmation, RatesResponse } from '../types'
 import { Button } from '../ui'
 
 const STEPS = [
@@ -92,6 +92,7 @@ const ROLES = [
 
 export default function LandingPage() {
   const [rates, setRates] = useState<RatesResponse | null>(null)
+  const [confirmations, setConfirmations] = useState<PublicConfirmation[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -103,6 +104,24 @@ export default function LandingPage() {
       .catch(() => undefined)
     return () => {
       cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    const load = () => {
+      api
+        .recentConfirmations(6)
+        .then((result) => {
+          if (!cancelled) setConfirmations(result.confirmations)
+        })
+        .catch(() => undefined)
+    }
+    load()
+    const timer = window.setInterval(load, 30_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
     }
   }, [])
 
@@ -283,6 +302,49 @@ export default function LandingPage() {
             ))}
           </div>
         </section>
+
+        {confirmations.length > 0 ? (
+          <section className="landing-section">
+            <div className="landing-section-head">
+              <div className="row" style={{ gap: 10 }}>
+                <h2 style={{ marginBottom: 0 }}>Confirmed at sites, in real time</h2>
+                <span className="chip chip-success">
+                  <span className="live-dot" /> Live
+                </span>
+              </div>
+              <p>
+                The latest items collectors have accepted or rejected at EcoSort collection
+                points. No names, codes or account details are shown.
+              </p>
+            </div>
+            <div className="ticker-card">
+              {confirmations.map((entry) => {
+                const material = entry.observedMaterial ?? entry.material
+                return (
+                  <div key={entry.id} className="list-row">
+                    <span className="material-badge">{MATERIAL_ICONS[material]}</span>
+                    <span className="list-row-main">
+                      <span className="list-row-title">
+                        {MATERIAL_LABELS[material]}{' '}
+                        {entry.outcome === 'accepted' ? 'confirmed' : 'rejected'}
+                      </span>
+                      <span className="list-row-sub">
+                        {entry.siteName} · {relativeTime(entry.createdAt)}
+                        {entry.weightGrams ? ` · ${formatWeight(entry.weightGrams)} weighed` : ''}
+                        {entry.rewardAmount ? ` · +${formatEst(entry.rewardAmount)} EST` : ''}
+                      </span>
+                    </span>
+                    <span
+                      className={`chip ${entry.outcome === 'accepted' ? 'chip-success' : 'chip-danger'}`}
+                    >
+                      {entry.outcome}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+        ) : null}
 
         <section className="landing-rule">
           <div className="landing-rule-grid">

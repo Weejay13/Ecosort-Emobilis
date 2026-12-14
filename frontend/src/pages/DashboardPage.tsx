@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LayoutDashboard, Scale, TrendingUp } from 'lucide-react'
+import { Download, LayoutDashboard, Scale, TrendingUp } from 'lucide-react'
 import { api, ApiError } from '../api'
+import { downloadCsv } from '../csv'
 import { DonutChart, MATERIAL_COLORS, TrendChart } from '../charts'
 import { formatEst, formatWeight, relativeTime } from '../format'
 import { useSession } from '../session'
@@ -16,12 +17,14 @@ import {
   Provenance,
   SectionHeader,
   Spinner,
+  useToast,
 } from '../ui'
 
 const WINDOWS = [7, 30, 90]
 
 export default function DashboardPage() {
   const { user } = useSession()
+  const toast = useToast()
   const [windowDays, setWindowDays] = useState(30)
   const [dashboard, setDashboard] = useState<RecyclerDashboard | null>(null)
   const [recent, setRecent] = useState<RecentVerification[]>([])
@@ -51,6 +54,21 @@ export default function DashboardPage() {
   useEffect(() => {
     void load()
   }, [load])
+
+  function exportCsv() {
+    downloadCsv('ecosort-confirmations.csv', [
+      ['Confirmed at', 'Material', 'Observed material', 'Outcome', 'Weight (g)', 'Reward status'],
+      ...recent.map((row) => [
+        new Date(row.createdAt).toISOString(),
+        MATERIAL_LABELS[row.material],
+        row.observedMaterial ? MATERIAL_LABELS[row.observedMaterial] : MATERIAL_LABELS[row.material],
+        row.outcome,
+        row.weightGrams ?? '',
+        row.rewardStatus,
+      ]),
+    ])
+    toast.push(`Exported ${recent.length} confirmation${recent.length === 1 ? '' : 's'} to CSV.`)
+  }
 
   if (!isVerifier) {
     return (
@@ -87,6 +105,14 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="header-actions">
+          <Button
+            variant="secondary"
+            icon={<Download size={15} />}
+            disabled={recent.length === 0}
+            onClick={exportCsv}
+          >
+            Export CSV
+          </Button>
           <Link to="/verify">
             <Button variant="secondary">Confirm an item</Button>
           </Link>

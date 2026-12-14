@@ -143,6 +143,13 @@ function Layout({ children }: { children: ReactNode }) {
               {formatEst(walletSummary.balance.available)}{' '}
               <span className="side-balance-unit">EST</span>
             </span>
+            <span className="side-balance-kes">
+              ≈{' '}
+              {formatKes(
+                Number(walletSummary.balance.available) *
+                  (Number(walletSummary.mpesa.rate) || 1),
+              )}
+            </span>
             <span className="side-balance-sub">
               {pendingCount} pending · {formatEst(walletSummary.balance.pending)} EST locked
             </span>

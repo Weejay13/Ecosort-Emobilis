@@ -246,6 +246,17 @@ export interface RecentVerification {
   createdAt: string
 }
 
+export interface PublicConfirmation {
+  id: string
+  material: Material
+  observedMaterial: Material | null
+  outcome: 'accepted' | 'rejected'
+  weightGrams: number | null
+  rewardAmount: string | null
+  siteName: string
+  createdAt: string
+}
+
 export interface VerificationPreview {
   scan: Scan
   reward: Reward | null

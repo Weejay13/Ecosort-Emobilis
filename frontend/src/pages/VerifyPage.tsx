@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
+  Camera,
   CheckCircle2,
   QrCode,
   Scale,
@@ -24,14 +25,25 @@ import {
   Card,
   ErrorNote,
   Field,
+  Modal,
   Provenance,
   StatusChip,
+  useToast,
 } from '../ui'
 
 type Stage = 'site' | 'user' | 'review' | 'done'
 
+interface DetectedBarcodeLike {
+  rawValue?: string
+}
+interface BarcodeDetectorLike {
+  detect: (source: HTMLVideoElement) => Promise<DetectedBarcodeLike[]>
+}
+type BarcodeDetectorCtor = new (options?: { formats?: string[] }) => BarcodeDetectorLike
+
 export default function VerifyPage() {
   const { user } = useSession()
+  const toast = useToast()
   const isVerifier = user?.role === 'collector' || user?.role === 'recycler'
 
   const [points, setPoints] = useState<CollectionPoint[]>([])
@@ -48,6 +60,9 @@ export default function VerifyPage() {
   const [result, setResult] = useState<VerifyResponse | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [qrOpen, setQrOpen] = useState(false)
+  const [qrError, setQrError] = useState<string | null>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
     if (!isVerifier) return
@@ -89,6 +104,93 @@ export default function VerifyPage() {
       setBusy(false)
     }
   }, [])
+
+  useEffect(() => {
+    if (!qrOpen) return
+    let cancelled = false
+    let stream: MediaStream | null = null
+    let timer: number | undefined
+    let detecting = false
+    setQrError(null)
+
+    const DetectorCtor = (
+      window as unknown as { BarcodeDetector?: BarcodeDetectorCtor }
+    ).BarcodeDetector
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setQrError(
+        'Camera access needs HTTPS or localhost. Open the app at localhost or over HTTPS, or type the code instead.',
+      )
+      return
+    }
+    // Native BarcodeDetector where available; jsQR (below) covers the rest.
+    const detector = DetectorCtor ? new DetectorCtor({ formats: ['qr_code'] }) : null
+    const canvas = document.createElement('canvas')
+    const context = canvas.getContext('2d', { willReadFrequently: true })
+
+    navigator.mediaDevices
+      .getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } })
+      .then(async (next) => {
+        if (cancelled) {
+          next.getTracks().forEach((track) => track.stop())
+          return
+        }
+        stream = next
+        const video = videoRef.current
+        if (!video) return
+        video.srcObject = next
+        await video.play().catch(() => undefined)
+        // Loaded on demand so the decoder stays out of the main bundle.
+        const jsQR = detector ? null : (await import('jsqr')).default
+        if (cancelled) return
+        timer = window.setInterval(async () => {
+          const video = videoRef.current
+          if (cancelled || detecting || !video || video.readyState < 2) return
+          detecting = true
+          try {
+            let raw: string | undefined
+            if (detector) {
+              const codes = await detector.detect(video)
+              raw = codes[0]?.rawValue?.trim()
+            } else if (jsQR && context && video.videoWidth > 0) {
+              canvas.width = video.videoWidth
+              canvas.height = video.videoHeight
+              context.drawImage(video, 0, 0, canvas.width, canvas.height)
+              const image = context.getImageData(0, 0, canvas.width, canvas.height)
+              raw = jsQR(image.data, image.width, image.height)?.data.trim()
+            }
+            if (raw && !cancelled) {
+              setQrOpen(false)
+              toast.push('QR code captured.')
+              void lookup(raw)
+            }
+          } catch {
+            // Transient not-ready frames are expected; keep scanning.
+          } finally {
+            detecting = false
+          }
+        }, 350)
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        const name = err instanceof DOMException ? err.name : ''
+        setQrError(
+          name === 'NotAllowedError'
+            ? 'Camera access was blocked. Allow it in your browser, then try again.'
+            : name === 'NotFoundError' || name === 'OverconstrainedError'
+              ? 'No camera was found on this device.'
+              : 'The camera could not be started. Check that no other app is using it.',
+        )
+      })
+
+    return () => {
+      cancelled = true
+      if (timer !== undefined) window.clearInterval(timer)
+      if (stream) stream.getTracks().forEach((track) => track.stop())
+      if (videoRef.current && videoRef.current.srcObject === stream) {
+        videoRef.current.srcObject = null
+      }
+    }
+  }, [qrOpen, lookup, toast])
 
   async function attachPhoto(file: File | undefined) {
     if (!file) return
@@ -260,9 +362,18 @@ export default function VerifyPage() {
                 }}
               />
             </Field>
-            <Button loading={busy} onClick={() => void lookup(code)} icon={<QrCode size={16} />}>
-              Look up
-            </Button>
+            <div className="row wrap mt-md" style={{ gap: 10 }}>
+              <Button loading={busy} onClick={() => void lookup(code)} icon={<QrCode size={16} />}>
+                Look up
+              </Button>
+              <Button
+                variant="secondary"
+                icon={<Camera size={16} />}
+                onClick={() => setQrOpen(true)}
+              >
+                Scan QR with camera
+              </Button>
+            </div>
           </Card>
         </>
       ) : null}
@@ -476,6 +587,25 @@ export default function VerifyPage() {
       <Provenance>
         Every confirmation is recorded and linked to the reward it settles.
       </Provenance>
+
+      <Modal open={qrOpen} onClose={() => setQrOpen(false)} title="Scan the user's QR code">
+        <div className="camera-frame">
+          <video ref={videoRef} className="camera-video" playsInline muted />
+        </div>
+        {qrError ? (
+          <div className="mt-md">
+            <ErrorNote message={qrError} />
+          </div>
+        ) : (
+          <p className="small muted mt-md">
+            Point the camera at the QR code on the user&apos;s screen. It captures automatically —
+            or close this and type the code instead.
+          </p>
+        )}
+        <Button variant="secondary" block className="mt-md" onClick={() => setQrOpen(false)}>
+          Close
+        </Button>
+      </Modal>
     </>
   )
 }
