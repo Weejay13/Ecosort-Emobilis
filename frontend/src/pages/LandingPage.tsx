@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -10,6 +11,10 @@ import {
   ShieldCheck,
   Wallet,
 } from 'lucide-react'
+import { api } from '../api'
+import { formatEst } from '../format'
+import { MATERIALS, MATERIAL_ICONS, MATERIAL_LABELS } from '../types'
+import type { RatesResponse } from '../types'
 import { Button } from '../ui'
 
 const STEPS = [
@@ -64,7 +69,43 @@ const FAQ = [
   },
 ]
 
+const ROLES = [
+  {
+    icon: <ScanLine size={20} />,
+    title: 'Households & businesses',
+    body: 'Scan what you are throwing away, take it to a site, and watch the reward unlock after confirmation.',
+    points: ['Photo identification and disposal guidance', 'Pending rewards that stay locked until hand-in', 'Cash out to M-Pesa once confirmed'],
+  },
+  {
+    icon: <QrCode size={20} />,
+    title: 'Collectors',
+    body: 'Staff the counter at a registered collection point and settle rewards for items you physically receive.',
+    points: ['Check the item against the user’s code', 'Weigh it and record what you observed', 'Accept or reject on the spot'],
+  },
+  {
+    icon: <Recycle size={20} />,
+    title: 'Recyclers',
+    body: 'See verified volumes by material and by site as they are confirmed across the network.',
+    points: ['Material mix and daily trends', 'Per-site confirmed volumes', 'Weight coverage stated, never assumed'],
+  },
+]
+
 export default function LandingPage() {
+  const [rates, setRates] = useState<RatesResponse | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    api
+      .rates()
+      .then((result) => {
+        if (!cancelled) setRates(result)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   return (
     <div className="landing">
       <header className="landing-nav">
@@ -171,6 +212,76 @@ export default function LandingPage() {
               <p>{step.body}</p>
             </div>
           ))}
+        </section>
+
+        <section className="landing-section">
+          <div className="landing-section-head">
+            <h2>What each item can earn</h2>
+            <p>
+              The current rate card, live from the EcoSort API. These are the base amounts a
+              collector&apos;s confirmation unlocks — heavier items can earn more, capped per
+              reward.
+            </p>
+          </div>
+          {rates ? (
+            <>
+              <div className="grid grid-3">
+                {MATERIALS.map((material) => {
+                  const rate = rates.rates[material]
+                  return (
+                    <div key={material} className="rate-card">
+                      <div className="row">
+                        <span className="material-badge">{MATERIAL_ICONS[material]}</span>
+                        <strong>{MATERIAL_LABELS[material]}</strong>
+                      </div>
+                      <div className="rate-value">
+                        {rate.baseAmount > 0 ? (
+                          <>
+                            {formatEst(rate.baseAmount)} <span className="tiny muted">EST base</span>
+                          </>
+                        ) : (
+                          'No reward'
+                        )}
+                      </div>
+                      <p className="small muted">
+                        {rate.perKgRate > 0
+                          ? `Plus up to ${formatEst(rate.perKgRate)} EST per kg when weighed at the site. `
+                          : ''}
+                        {rate.basis}
+                      </p>
+                    </div>
+                  )
+                })}
+              </div>
+              <p className="tiny muted mt-md">
+                {rates.note} Pending rewards expire after {rates.pendingRewardTtlHours} hours if
+                the item is never handed in.
+              </p>
+            </>
+          ) : (
+            <p className="small muted">Loading the current rate card…</p>
+          )}
+        </section>
+
+        <section className="landing-section">
+          <div className="landing-section-head">
+            <h2>Built for everyone in the chain</h2>
+            <p>Three roles, one shared record. Nobody downstream has to trust anybody’s photo.</p>
+          </div>
+          <div className="grid grid-3">
+            {ROLES.map((role) => (
+              <div key={role.title} className="role-card">
+                <span className="landing-step-icon">{role.icon}</span>
+                <h3>{role.title}</h3>
+                <p>{role.body}</p>
+                <ul>
+                  {role.points.map((point) => (
+                    <li key={point}>{point}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="landing-rule">

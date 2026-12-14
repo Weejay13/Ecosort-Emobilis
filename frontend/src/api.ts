@@ -15,6 +15,7 @@ import type {
   Material,
   MpesaConfig,
   MpesaPayout,
+  RatesResponse,
 } from './types'
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
@@ -75,6 +76,10 @@ async function request<T>(
 }
 
 export const api = {
+  rates(): Promise<RatesResponse> {
+    return request('/api/v1/rates/')
+  },
+
   register(input: {
     email: string
     password: string

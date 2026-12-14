@@ -74,6 +74,8 @@ export default function DashboardPage() {
   if (!dashboard) return null
 
   const coverage = Math.round(dashboard.weightDataCompleteness * 100)
+  const decisions = dashboard.totalVerifiedItems + dashboard.rejectedItems
+  const acceptanceRate = decisions > 0 ? Math.round((dashboard.totalVerifiedItems / decisions) * 100) : null
 
   return (
     <>
@@ -119,12 +121,28 @@ export default function DashboardPage() {
           <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em' }}>
             {dashboard.totalVerifiedItems}
           </div>
+          <p className="tiny muted">accepted at a collection point</p>
         </Card>
         <Card>
           <span className="stat-label">Weighed</span>
           <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em' }}>
             {formatWeight(dashboard.totalWeightGrams)}
           </div>
+          <p className="tiny muted">only items a scale was used for</p>
+        </Card>
+        <Card>
+          <span className="stat-label">Acceptance rate</span>
+          <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em' }}>
+            {acceptanceRate === null ? '—' : `${acceptanceRate}%`}
+          </div>
+          <p className="tiny muted">of items brought to a site in this window</p>
+        </Card>
+        <Card>
+          <span className="stat-label">Rejected</span>
+          <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em' }}>
+            {dashboard.rejectedItems}
+          </div>
+          <p className="tiny muted">refused by a collector, reward voided</p>
         </Card>
       </div>
 
@@ -179,6 +197,78 @@ export default function DashboardPage() {
           </div>
         </Card>
       )}
+
+      {dashboard.byMaterial.length > 0 ? (
+        <>
+          <SectionHeader title="Material breakdown" />
+          <Card>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Material</th>
+                    <th>Items</th>
+                    <th>Share</th>
+                    <th>Weighed</th>
+                    <th>Weighed coverage</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dashboard.byMaterial.map((row) => (
+                    <tr key={row.material}>
+                      <td>
+                        {MATERIAL_ICONS[row.material]} {MATERIAL_LABELS[row.material]}
+                      </td>
+                      <td>{row.items}</td>
+                      <td>
+                        {dashboard.totalVerifiedItems > 0
+                          ? `${Math.round((row.items / dashboard.totalVerifiedItems) * 100)}%`
+                          : '—'}
+                      </td>
+                      <td>{row.itemsWithWeight > 0 ? formatWeight(row.weightGrams) : '—'}</td>
+                      <td>{row.items > 0 ? `${Math.round((row.itemsWithWeight / row.items) * 100)}%` : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </>
+      ) : null}
+
+      {dashboard.byCollectionPoint.length > 1 ? (
+        <>
+          <SectionHeader title="By collection point" />
+          <Card>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Site</th>
+                    <th>Items confirmed</th>
+                    <th>Share</th>
+                    <th>Weighed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dashboard.byCollectionPoint.map((site) => (
+                    <tr key={site.collectionPointId ?? site.collectionPointName}>
+                      <td>{site.collectionPointName}</td>
+                      <td>{site.items}</td>
+                      <td>
+                        {dashboard.totalVerifiedItems > 0
+                          ? `${Math.round((site.items / dashboard.totalVerifiedItems) * 100)}%`
+                          : '—'}
+                      </td>
+                      <td>{site.itemsWithWeight > 0 ? formatWeight(site.weightGrams) : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </>
+      ) : null}
 
       {dashboard.trend.length > 1 ? (
         <>

@@ -198,17 +198,40 @@ export interface RecyclerTrendPoint {
   weightGrams: number
 }
 
+export interface RecyclerSiteVolume {
+  collectionPointId: string | null
+  collectionPointName: string
+  items: number
+  weightGrams: number
+  itemsWithWeight: number
+}
+
 export interface RecyclerDashboard {
   collectionPointId: string | null
   collectionPointName: string
   windowDays: number
   totalVerifiedItems: number
+  rejectedItems: number
   totalWeightGrams: number
   weightDataCompleteness: number
   byMaterial: RecyclerMaterialVolume[]
+  byCollectionPoint: RecyclerSiteVolume[]
   trend: RecyclerTrendPoint[]
   totalMintedRewards: string
   isDemoData: boolean
+}
+
+export interface RateMaterial {
+  baseAmount: number
+  basis: string
+  perKgRate: number
+  recyclableStream: boolean
+}
+
+export interface RatesResponse {
+  rates: Record<Material, RateMaterial>
+  pendingRewardTtlHours: number
+  note: string
 }
 
 export interface RecentVerification {

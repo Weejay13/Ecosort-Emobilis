@@ -4,7 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { ArrowRight, Info, QrCode, Recycle } from 'lucide-react'
 import { api, ApiError } from '../api'
 import { formatEst, relativeTime } from '../format'
-import type { Reward, Scan } from '../types'
+import type { RatesResponse, Reward, Scan } from '../types'
 import { MATERIAL_ICONS, MATERIAL_LABELS } from '../types'
 import {
   Button,
@@ -19,6 +19,7 @@ export default function ScanResultPage() {
   const { scanId } = useParams<{ scanId: string }>()
   const navigate = useNavigate()
   const [data, setData] = useState<{ scan: Scan; reward: Reward } | null>(null)
+  const [rates, setRates] = useState<RatesResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [showCode, setShowCode] = useState(false)
 
@@ -26,7 +27,12 @@ export default function ScanResultPage() {
     if (!scanId) return
     setError(null)
     try {
-      setData(await api.getScan(scanId))
+      const [detail, ratesResult] = await Promise.all([
+        api.getScan(scanId),
+        api.rates().catch(() => null),
+      ])
+      setData(detail)
+      setRates(ratesResult)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'That scan could not be loaded.')
     }
@@ -54,6 +60,16 @@ export default function ScanResultPage() {
   const isVerified = scan.status === 'verified'
   const amount = Number(reward.amount)
   const withheld = amount === 0
+  const isMinted = reward.status === 'minted'
+  const materialRate = rates?.rates[scan.material]
+  const journey = [
+    { label: 'Scanned', state: 'done' as const },
+    {
+      label: 'Collector confirms',
+      state: isVerified || isMinted ? ('done' as const) : ('active' as const),
+    },
+    { label: 'Tokens released', state: isMinted ? ('done' as const) : ('todo' as const) },
+  ]
 
   return (
     <>
@@ -145,6 +161,36 @@ export default function ScanResultPage() {
           ) : null}
         </Card>
       )}
+
+      {!withheld && (isPending || isVerified || isMinted) ? (
+        <Card className="mb-md">
+          <strong>How your reward unlocks</strong>
+          <div className="stepper mt-md">
+            {journey.map((step, index) => (
+              <div
+                key={step.label}
+                className={`step${step.state === 'active' ? ' active' : ''}${
+                  step.state === 'done' ? ' done' : ''
+                }`}
+              >
+                <span className="step-dot">{index + 1}</span>
+                {step.label}
+                {index < journey.length - 1 ? <span className="step-line" /> : null}
+              </div>
+            ))}
+          </div>
+          {materialRate ? (
+            <p className="small muted mt-md">
+              At the current rate card, {MATERIAL_LABELS[scan.material].toLowerCase()} starts at{' '}
+              {formatEst(materialRate.baseAmount)} EST
+              {materialRate.perKgRate > 0
+                ? `, plus up to ${formatEst(materialRate.perKgRate)} EST per kg when the collector weighs it`
+                : ''}
+              . {materialRate.basis}
+            </p>
+          ) : null}
+        </Card>
+      ) : null}
 
       <Card className="mb-md">
         <strong>Why is it locked?</strong>

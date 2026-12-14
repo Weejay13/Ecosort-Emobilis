@@ -47,16 +47,26 @@ def dashboard(user: User, window_days: int = 30, collection_point_id: str | None
         VerificationEvent.objects.filter(
             outcome='accepted',
             created_at__gte=window_start,
-        ).select_related('scan', 'scan__reward')
+        ).select_related('scan', 'scan__reward', 'collection_point')
     )
     if collection_point_id:
         events = [e for e in events if e.collection_point_id == collection_point_id]
+
+    rejected_events = list(
+        VerificationEvent.objects.filter(
+            outcome='rejected',
+            created_at__gte=window_start,
+        ).values_list('collection_point_id', flat=True)
+    )
+    if collection_point_id:
+        rejected_events = [pid for pid in rejected_events if pid == collection_point_id]
 
     total_items = len(events)
     items_with_weight = sum(1 for e in events if e.weight_grams is not None)
     total_weight = sum(e.weight_grams for e in events if e.weight_grams is not None)
 
     by_material: dict[str, dict] = {}
+    by_site: dict[str, dict] = {}
     trend: dict[str, dict] = defaultdict(lambda: {'items': 0, 'weightGrams': 0})
     minted_total = Decimal('0')
 
@@ -69,6 +79,22 @@ def dashboard(user: User, window_days: int = 30, collection_point_id: str | None
         if event.weight_grams is not None:
             bucket['weightGrams'] += event.weight_grams
             bucket['itemsWithWeight'] += 1
+
+        site_name = event.collection_point.name if event.collection_point_id else 'Unknown site'
+        site_bucket = by_site.setdefault(
+            event.collection_point_id or '',
+            {
+                'collectionPointId': event.collection_point_id,
+                'collectionPointName': site_name,
+                'items': 0,
+                'weightGrams': 0,
+                'itemsWithWeight': 0,
+            },
+        )
+        site_bucket['items'] += 1
+        if event.weight_grams is not None:
+            site_bucket['weightGrams'] += event.weight_grams
+            site_bucket['itemsWithWeight'] += 1
 
         day = event.created_at.date().isoformat()
         trend[day]['items'] += 1
@@ -86,9 +112,11 @@ def dashboard(user: User, window_days: int = 30, collection_point_id: str | None
         'collectionPointName': point.name if point else 'All collection points',
         'windowDays': window_days,
         'totalVerifiedItems': total_items,
+        'rejectedItems': len(rejected_events),
         'totalWeightGrams': total_weight,
         'weightDataCompleteness': (items_with_weight / total_items) if total_items else 0,
         'byMaterial': sorted(by_material.values(), key=lambda m: -m['items']),
+        'byCollectionPoint': sorted(by_site.values(), key=lambda s: -s['items']),
         'trend': [
             {'date': day, 'items': values['items'], 'weightGrams': values['weightGrams']}
             for day, values in sorted(trend.items())

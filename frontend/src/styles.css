@@ -2154,6 +2154,62 @@ select.input {
   color: var(--slate-500);
 }
 
+.landing-section {
+  margin-top: 64px;
+}
+
+.landing-section-head {
+  max-width: 640px;
+  margin-bottom: 22px;
+}
+
+.landing-section-head h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -0.03em;
+  margin-bottom: 8px;
+}
+
+.landing-section-head p {
+  color: var(--slate-500);
+  line-height: 1.65;
+  font-size: 15px;
+}
+
+.rate-card,
+.role-card {
+  background: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.rate-value {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin: 12px 0 6px;
+}
+
+.role-card h3 {
+  font-size: 17px;
+  margin: 14px 0 6px;
+}
+
+.role-card p {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--slate-500);
+}
+
+.role-card ul {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  color: var(--slate-700);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
 .landing-rule {
   margin-top: 56px;
   border-radius: var(--radius-xl);

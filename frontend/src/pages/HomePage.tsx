@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Camera, LayoutDashboard, Lock, QrCode, TrendingUp } from 'lucide-react'
+import {
+  Camera,
+  LayoutDashboard,
+  Lock,
+  MapPin,
+  QrCode,
+  TrendingUp,
+  Wallet as WalletIcon,
+} from 'lucide-react'
 import { api, ApiError } from '../api'
 import { formatEst, greeting, relativeTime } from '../format'
 import { useSession } from '../session'
@@ -32,7 +40,7 @@ export default function HomePage() {
       const [balanceResult, walletResult, scansResult] = await Promise.all([
         api.balance(),
         api.wallet(),
-        api.listScans(5),
+        api.listScans(50),
       ])
       setBalance(balanceResult.balance)
       setWallet(walletResult)
@@ -50,6 +58,32 @@ export default function HomePage() {
 
   const isVerifier = user?.role === 'collector' || user?.role === 'recycler'
   const firstName = (user?.name ?? 'there').split(' ')[0]
+
+  const pendingSoon = [...(wallet?.pending ?? [])]
+    .sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt))
+    .slice(0, 3)
+
+  const weekStart = new Date()
+  weekStart.setDate(weekStart.getDate() - 6)
+  weekStart.setHours(0, 0, 0, 0)
+  const week = Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(weekStart)
+    day.setDate(weekStart.getDate() + index)
+    return {
+      label: day.toLocaleDateString('en-GB', { weekday: 'short' }),
+      key: day.toDateString(),
+      count: 0,
+    }
+  })
+  for (const scan of scans) {
+    const bucket = week.find((entry) => entry.key === new Date(scan.scannedAt).toDateString())
+    if (bucket) bucket.count += 1
+  }
+  const weekTotal = week.reduce((sum, entry) => sum + entry.count, 0)
+  const weekMax = Math.max(1, ...week.map((entry) => entry.count))
+  const weekConfirmed = scans.filter(
+    (scan) => scan.status === 'verified' && new Date(scan.scannedAt) >= weekStart,
+  ).length
 
   return (
     <>
@@ -118,6 +152,48 @@ export default function HomePage() {
         </Card>
       )}
 
+      {balance ? (
+        <div className="stat-grid mt-md">
+          <Card>
+            <div className="stat">
+              <span className="stat-label">Pending</span>
+              <span className="stat-value">
+                {formatEst(balance.pending)} <span className="tiny muted">EST</span>
+              </span>
+              <span className="stat-hint">
+                {balance.counts.pending} reward{balance.counts.pending === 1 ? '' : 's'} awaiting
+                collection
+              </span>
+            </div>
+          </Card>
+          <Card>
+            <div className="stat">
+              <span className="stat-label">Confirmed</span>
+              <span className="stat-value">
+                {balance.counts.minted} <span className="tiny muted">items</span>
+              </span>
+              <span className="stat-hint">{formatEst(balance.settled)} EST issued in total</span>
+            </div>
+          </Card>
+          <Card>
+            <div className="stat">
+              <span className="stat-label">Cashed out</span>
+              <span className="stat-value">
+                {formatEst(balance.paidOut)} <span className="tiny muted">EST</span>
+              </span>
+              <span className="stat-hint">Paid out or reserved for M-Pesa</span>
+            </div>
+          </Card>
+          <Card>
+            <div className="stat">
+              <span className="stat-label">Expired</span>
+              <span className="stat-value">{balance.counts.expired}</span>
+              <span className="stat-hint">rewards that lapsed unclaimed</span>
+            </div>
+          </Card>
+        </div>
+      ) : null}
+
       <div className="mt-md">
         <Link to="/scan">
           <Button block icon={<Camera size={17} />}>
@@ -128,7 +204,94 @@ export default function HomePage() {
           Scanning identifies the material and opens a pending reward. Tokens are released only
           after a collector confirms the item at a registered collection point.
         </p>
+        <div className="grid grid-3 mt-md">
+          <Link to="/points">
+            <Button variant="secondary" block icon={<MapPin size={15} />}>
+              Collection points
+            </Button>
+          </Link>
+          <Link to="/wallet">
+            <Button variant="secondary" block icon={<WalletIcon size={15} />}>
+              Wallet &amp; M-Pesa
+            </Button>
+          </Link>
+          <Link to="/activity">
+            <Button variant="secondary" block icon={<TrendingUp size={15} />}>
+              My activity
+            </Button>
+          </Link>
+        </div>
       </div>
+
+      {wallet ? (
+        <div className="grid grid-2 mt-md">
+          <Card>
+            <strong>Expiring soon</strong>
+            {pendingSoon.length === 0 ? (
+              <p className="small muted mt-sm">
+                Nothing is waiting on collection right now. When you scan an item it will appear
+                here until a collector confirms it.
+              </p>
+            ) : (
+              pendingSoon.map((item) => (
+                <Link
+                  key={item.rewardId}
+                  to={`/scan/${item.scanId}`}
+                  className="list-row"
+                  style={{ color: 'inherit', textDecoration: 'none' }}
+                >
+                  <span className="material-badge">
+                    {MATERIAL_ICONS[item.material as Material] ?? '♻️'}
+                  </span>
+                  <span className="list-row-main">
+                    <span className="list-row-title">
+                      {MATERIAL_LABELS[item.material as Material] ?? item.material}
+                    </span>
+                    <span className="list-row-sub">
+                      {formatEst(item.amount)} EST · expires {relativeTime(item.expiresAt)}
+                    </span>
+                  </span>
+                  <StatusChip status="pending" />
+                </Link>
+              ))
+            )}
+          </Card>
+
+          <Card>
+            <strong>Your last 7 days</strong>
+            {weekTotal === 0 ? (
+              <p className="small muted mt-sm">
+                No scans in the last 7 days. Your scanning week will show up here.
+              </p>
+            ) : (
+              <>
+                <div className="trend" style={{ height: 92 }}>
+                  {week.map((entry) => (
+                    <div key={entry.key} className="trend-col">
+                      <div
+                        className="trend-fill"
+                        style={{ height: `${Math.max(4, (entry.count / weekMax) * 100)}%` }}
+                        title={`${entry.label}: ${entry.count} scan${entry.count === 1 ? '' : 's'}`}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div className="row-between tiny muted mt-sm">
+                  {week.map((entry) => (
+                    <span key={entry.key} style={{ flex: 1, textAlign: 'center' }}>
+                      {entry.label}
+                    </span>
+                  ))}
+                </div>
+                <p className="small muted mt-sm">
+                  {weekTotal} scan{weekTotal === 1 ? '' : 's'} this week · {weekConfirmed}{' '}
+                  confirmed by a collector
+                </p>
+              </>
+            )}
+          </Card>
+        </div>
+      ) : null}
 
       {isVerifier ? (
         <>
@@ -186,7 +349,7 @@ export default function HomePage() {
         </Card>
       ) : (
         <Card>
-          {scans.map((scan) => (
+          {scans.slice(0, 5).map((scan) => (
             <Link
               key={scan.id}
               to={`/scan/${scan.id}`}

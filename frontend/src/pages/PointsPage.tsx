@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MapPin, Navigation } from 'lucide-react'
 import { api, ApiError } from '../api'
 import { formatDistance } from '../format'
-import type { CollectionPoint } from '../types'
-import { MATERIAL_LABELS } from '../types'
-import { Button, Card, DemoTag, ErrorNote, Provenance, SectionHeader, Spinner } from '../ui'
+import type { CollectionPoint, Material } from '../types'
+import { MATERIALS, MATERIAL_LABELS } from '../types'
+import { Button, Card, DemoTag, ErrorNote, Field, Provenance, SectionHeader, Spinner } from '../ui'
 
 export default function PointsPage() {
   const [points, setPoints] = useState<CollectionPoint[]>([])
@@ -13,6 +13,8 @@ export default function PointsPage() {
   const [locationNote, setLocationNote] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [materialFilter, setMaterialFilter] = useState<Material | 'all'>('all')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -30,6 +32,35 @@ export default function PointsPage() {
   useEffect(() => {
     void load()
   }, [load])
+
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    return points.filter((point) => {
+      const matchesMaterial =
+        materialFilter === 'all' || point.acceptedMaterials.includes(materialFilter)
+      const matchesQuery =
+        !needle ||
+        point.name.toLowerCase().includes(needle) ||
+        point.address.toLowerCase().includes(needle)
+      return matchesMaterial && matchesQuery
+    })
+  }, [points, query, materialFilter])
+
+  const materialCounts = useMemo(
+    () =>
+      MATERIALS.map((material) => ({
+        material,
+        count: points.filter((point) => point.acceptedMaterials.includes(material)).length,
+      })),
+    [points],
+  )
+
+  const filtersActive = query.trim() !== '' || materialFilter !== 'all'
+
+  function clearFilters() {
+    setQuery('')
+    setMaterialFilter('all')
+  }
 
   function locate() {
     if (!navigator.geolocation) {
@@ -69,15 +100,67 @@ export default function PointsPage() {
       {error ? <ErrorNote message={error} onRetry={() => void load()} /> : null}
       {locationNote ? <p className="small muted mb-md">{locationNote}</p> : null}
 
+      {!loading && points.length > 0 ? (
+        <Card className="mb-md">
+          <Field label="Search sites" hint="Filter by site name or address.">
+            <input
+              className="input"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="e.g. Marina, Market Street…"
+            />
+          </Field>
+          <div className="row wrap mt-sm">
+            <button
+              className={`material-chip${materialFilter === 'all' ? ' active' : ''}`}
+              onClick={() => setMaterialFilter('all')}
+            >
+              All materials · {points.length}
+            </button>
+            {materialCounts.map(({ material, count }) => (
+              <button
+                key={material}
+                className={`material-chip${materialFilter === material ? ' active' : ''}`}
+                onClick={() => setMaterialFilter(material)}
+              >
+                {MATERIAL_LABELS[material]} · {count}
+              </button>
+            ))}
+          </div>
+          <p className="tiny muted mt-md">
+            Showing {visible.length} of {points.length} site{points.length === 1 ? '' : 's'}
+            {materialFilter !== 'all'
+              ? ` that accept ${MATERIAL_LABELS[materialFilter].toLowerCase()}`
+              : ''}
+            .{' '}
+            {filtersActive ? (
+              <button className="link-button" onClick={clearFilters}>
+                Clear filters
+              </button>
+            ) : null}
+          </p>
+        </Card>
+      ) : null}
+
       {loading ? (
         <Spinner label="Loading collection points…" />
       ) : points.length === 0 ? (
         <Card>
           <p className="small muted">No active collection points are registered yet.</p>
         </Card>
+      ) : visible.length === 0 ? (
+        <Card>
+          <p className="small muted">
+            No site matches that search. Try a different name, or clear the material filter to see
+            every site.
+          </p>
+          <Button variant="secondary" size="sm" className="mt-md" onClick={clearFilters}>
+            Clear filters
+          </Button>
+        </Card>
       ) : (
         <div className="grid grid-2">
-          {points.map((point) => (
+          {visible.map((point) => (
             <Card key={point.id}>
               <div className="row" style={{ alignItems: 'flex-start' }}>
                 <span className="material-badge">
@@ -95,7 +178,12 @@ export default function PointsPage() {
                   <p className="small muted mt-sm">{point.address}</p>
                   <div className="row wrap mt-sm">
                     {point.acceptedMaterials.map((material) => (
-                      <span key={material} className="chip chip-neutral">
+                      <span
+                        key={material}
+                        className={`chip ${
+                          materialFilter === material ? 'chip-success' : 'chip-neutral'
+                        }`}
+                      >
                         {MATERIAL_LABELS[material]}
                       </span>
                     ))}

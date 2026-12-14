@@ -53,6 +53,17 @@ export default function ActivityPage() {
     [scans, filter],
   )
 
+  const counts = useMemo(
+    () => ({
+      all: scans.length,
+      pending: scans.filter((scan) => scan.status === 'pending').length,
+      verified: scans.filter((scan) => scan.status === 'verified').length,
+      expired: scans.filter((scan) => scan.status === 'expired').length,
+      rejected: scans.filter((scan) => scan.status === 'rejected').length,
+    }),
+    [scans],
+  )
+
   const isVerifier = user?.role === 'collector' || user?.role === 'recycler'
 
   return (
@@ -87,6 +98,38 @@ export default function ActivityPage() {
         </div>
       </Card>
 
+      {!loading && scans.length > 0 ? (
+        <div className="stat-grid mb-md">
+          <Card>
+            <div className="stat">
+              <span className="stat-label">Total scans</span>
+              <span className="stat-value">{counts.all}</span>
+            </div>
+          </Card>
+          <Card>
+            <div className="stat">
+              <span className="stat-label">Pending</span>
+              <span className="stat-value">{counts.pending}</span>
+              <span className="stat-hint">waiting on a collector</span>
+            </div>
+          </Card>
+          <Card>
+            <div className="stat">
+              <span className="stat-label">Confirmed</span>
+              <span className="stat-value">{counts.verified}</span>
+              <span className="stat-hint">accepted at a site</span>
+            </div>
+          </Card>
+          <Card>
+            <div className="stat">
+              <span className="stat-label">No reward</span>
+              <span className="stat-value">{counts.expired + counts.rejected}</span>
+              <span className="stat-hint">expired or rejected</span>
+            </div>
+          </Card>
+        </div>
+      ) : null}
+
       <SectionHeader title={isVerifier ? 'Items you scanned' : 'All your scans'} />
 
       <div className="row wrap mb-md">
@@ -96,7 +139,7 @@ export default function ActivityPage() {
             className={`material-chip${filter === item.key ? ' active' : ''}`}
             onClick={() => setFilter(item.key)}
           >
-            {item.label}
+            {item.label} ({counts[item.key]})
           </button>
         ))}
       </div>
