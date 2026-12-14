@@ -54,65 +54,75 @@ function Layout({ children }: { children: ReactNode }) {
     { to: '/activity', label: 'Activity', icon: <Activity size={16} /> },
     { to: '/wallet', label: 'Wallet', icon: <Wallet size={16} /> },
     { to: '/points', label: 'Points', icon: <MapPin size={16} /> },
-    ...(isVerifier
-      ? [
-          { to: '/verify', label: 'Verify', icon: <QrCode size={16} /> },
-          { to: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={16} /> },
-        ]
-      : []),
   ]
+  const verifierLinks = [
+    { to: '/verify', label: 'Verify', icon: <QrCode size={16} /> },
+    { to: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={16} /> },
+  ]
+
+  function renderLink(link: (typeof links)[number]) {
+    return (
+      <NavLink
+        key={link.to}
+        to={link.to}
+        end={'end' in link ? link.end : undefined}
+        title={link.label}
+        className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+      >
+        {link.icon}
+        <span className="side-nav-text">{link.label}</span>
+      </NavLink>
+    )
+  }
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <Link to="/" className="brand">
-            <span className="brand-mark">♻</span>
-            EcoSort
-          </Link>
-          <nav className="nav" aria-label="Main">
-            {links.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                end={link.end}
-                className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-              >
-                {link.icon}
-                {link.label}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="topbar-right">
-            {user ? (
-              <>
-                <div className="user-chip">
-                  <span className="avatar">{user.name.slice(0, 1)}</span>
-                  <span className="name">{user.name.split(' ')[0]}</span>
-                  <span className="role">{user.role}</span>
-                </div>
-                <button
-                  className="icon-button"
-                  onClick={() => void signOut()}
-                  aria-label="Sign out"
-                  title="Sign out"
-                >
-                  <LogOut size={17} />
-                </button>
-              </>
-            ) : null}
+      <aside className="sidebar">
+        <Link to="/" className="brand" title="EcoSort home">
+          <span className="brand-mark">♻</span>
+          <span className="brand-word">EcoSort</span>
+        </Link>
+
+        <nav className="side-nav" aria-label="Main">
+          <span className="side-nav-section">Menu</span>
+          {links.map(renderLink)}
+          {isVerifier ? (
+            <>
+              <span className="side-nav-section">Collections</span>
+              {verifierLinks.map(renderLink)}
+            </>
+          ) : null}
+        </nav>
+
+        {user ? (
+          <div className="sidebar-foot">
+            <div className="user-chip">
+              <span className="avatar">{user.name.slice(0, 1)}</span>
+              <span className="name">{user.name.split(' ')[0]}</span>
+              <span className="role">{user.role}</span>
+            </div>
+            <button
+              className="icon-button"
+              onClick={() => void signOut()}
+              aria-label="Sign out"
+              title="Sign out"
+            >
+              <LogOut size={17} />
+            </button>
           </div>
-        </div>
-      </header>
+        ) : null}
+      </aside>
 
-      <main className="page">{children}</main>
+      <div className="app-main">
+        <main className="page">{children}</main>
 
-      <footer className="footer">
-        <div className="footer-inner">
-          <span>EcoSort · AI-verified recycling rewards</span>
-          <span>Every balance is derived from items a collector confirmed.</span>
-        </div>
-      </footer>
+        <footer className="footer">
+          <div className="footer-inner">
+            <span>EcoSort · AI-verified recycling rewards</span>
+            <span>Every balance is derived from items a collector confirmed.</span>
+          </div>
+        </footer>
+      </div>
     </div>
   )
 }
