@@ -7,6 +7,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { AlertTriangle, CheckCircle2, Info, RotateCcw, X } from 'lucide-react'
 import type { RewardStatus } from './types'
 
@@ -119,7 +120,7 @@ export function Divider() {
 // Status
 // ---------------------------------------------------------------------------
 
-const REWARD_LABELS: Record<RewardStatus, string> = {
+const REWARD_LABELS: Record<string, string> = {
   pending: 'Pending',
   verified: 'Verified',
   minted: 'Minted',
@@ -127,12 +128,14 @@ const REWARD_LABELS: Record<RewardStatus, string> = {
   expired: 'Expired',
   void: 'Void',
   revoked: 'Revoked',
+  initiated: 'Initiated',
+  success: 'Paid',
 }
 
 export function StatusChip({ status }: { status: RewardStatus | string }) {
-  const key = status as RewardStatus
+  const key: string = status
   const tone =
-    key === 'minted' || key === 'verified'
+    key === 'minted' || key === 'verified' || key === 'success'
       ? 'success'
       : key === 'pending'
         ? 'pending'
@@ -229,7 +232,10 @@ export function Modal({
   children: ReactNode
 }) {
   if (!open) return null
-  return (
+  // The page container animates with a transform, which would make a fixed
+  // backdrop position itself against the whole document instead of the
+  // viewport. Portalling to <body> keeps every modal centered on screen.
+  return createPortal(
     <div
       className="modal-backdrop"
       onClick={onClose}
@@ -244,7 +250,8 @@ export function Modal({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

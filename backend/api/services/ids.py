@@ -50,3 +50,7 @@ def verification_id() -> str:
 
 def collection_point_id() -> str:
     return new_id('cp')
+
+
+def mpesa_payout_id() -> str:
+    return new_id('mp')

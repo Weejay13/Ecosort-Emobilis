@@ -75,6 +75,72 @@ matters. No real tokens exist.
 Collector and recycler accounts cannot be self-registered. They are provisioned
 by EcoSort (or by the seeder) -- there is no public path to those roles.
 
+## M-Pesa cash-out
+
+Confirmed EcoTokens can be paid out to a Kenyan M-Pesa number. A payout debits
+the confirmed balance, converts EST to KES, and records a receipt. Pending
+rewards cannot be cashed out, and a payout that has not failed reserves its
+tokens so the same reward cannot be spent twice.
+
+`MPESA_MODE` selects the path:
+
+| Mode | Behaviour |
+| --- | --- |
+| `auto` (default) | Uses Daraja when every credential is present, otherwise the simulator |
+| `daraja` | Forces the real B2C API and returns 503 when configuration is incomplete |
+| `simulate` | Never contacts Safaricom; returns a `SIM...` receipt |
+
+With no credentials the app works out of the box: cash-outs are simulated and
+labelled **Simulator** in the wallet. A simulated payout moves no money and never
+leaves the server.
+
+### Daraja sandbox setup
+
+1. Create a sandbox app on
+   [developer.safaricom.co.ke](https://developer.safaricom.co.ke/) with the
+   **M-Pesa Sandbox** product. That is the B2C product; the Lipa Na M-Pesa
+   product alone is not enough. Without it, B2C accepts the request and then
+   returns `ResultCode 21` ("The initiator is not allowed to initiate this
+   request").
+2. Put the app's consumer key and secret in `backend/.env` (or the repository
+   root `.env`; both are loaded, and real environment variables win):
+   `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`.
+3. Use sandbox shortcode `600000` and initiator `testapi`. Generate
+   `MPESA_SECURITY_CREDENTIAL` by encrypting the initiator password with
+   Safaricom's sandbox certificate (RSA, PKCS#1 v1.5, base64):
+
+   ```bash
+   curl -o SandboxCertificate.cer https://developer.safaricom.co.ke/certificates/SandboxCertificate.cer
+   openssl x509 -inform DER -in SandboxCertificate.cer -pubkey -noout > sandbox-pub.pem
+   printf '%s' 'Safaricom999!*!' |
+     openssl pkeyutl -encrypt -pubin -inkey sandbox-pub.pem \
+       -pkeyopt rsa_padding_mode:pkcs1 | base64 -w0
+   ```
+
+   Put the single-line output in `MPESA_SECURITY_CREDENTIAL`. The certificate is
+   public; the initiator password and the resulting credential are secrets.
+4. Daraja posts the result to a public HTTPS URL. For local testing:
+
+   ```bash
+   ngrok http 8000
+   ```
+
+   Set `MPESA_CALLBACK_BASE_URL=https://<your-tunnel>.ngrok-free.dev` (no
+   trailing slash). The app derives `/api/v1/mpesa/result/` and
+   `/api/v1/mpesa/timeout/` from it.
+5. Restart Django and cash out a small amount to Safaricom's test number
+   `254708374149`. `ResponseCode: 0` only means Safaricom accepted the request;
+   the asynchronous result callback is what settles the payout.
+
+For production, set `MPESA_ENV=production`, use the production certificate and
+a real shortcode/initiator, and point `MPESA_CALLBACK_BASE_URL` at the deployed
+API. The initiator password itself is never stored; only the encrypted
+`SecurityCredential` is read from the environment.
+
+The result callback is public, as Daraja requires. It matches a payout by the
+random `OriginatorConversationID` (or `ConversationID`), is idempotent, and can
+never overwrite a successful payout with a later failure.
+
 ## Tests
 
 ```bash
@@ -86,7 +152,10 @@ The suite covers the anti-fraud guarantees end to end: a scan never mints,
 self-confirmation is refused, a collector at another site is refused, a
 material the site does not accept is refused, verification mints exactly once,
 a replay is refused, rejection voids the reward, expired scans cannot be
-confirmed, and the database constraints hold.
+confirmed, and the database constraints hold. The M-Pesa tests cover the
+balance reservation, insufficient funds, phone/amount validation, idempotent
+retries, role restrictions, successful and failed callbacks, queue timeouts,
+and a late success after a transport failure.
 
 ## API
 
@@ -104,6 +173,10 @@ POST   /api/v1/auth/password/
 POST   /api/v1/wallet/challenge/
 POST   /api/v1/wallet/proof/
 GET    /api/v1/wallet/
+POST   /api/v1/mpesa/cashout/
+GET    /api/v1/mpesa/payouts/
+POST   /api/v1/mpesa/result/     (Safaricom callback)
+POST   /api/v1/mpesa/timeout/    (Safaricom callback)
 GET    /api/v1/scans/            POST /api/v1/scans/
 GET    /api/v1/scans/<id>/
 GET    /api/v1/balance/
@@ -153,6 +226,18 @@ Backend environment variables (see `backend/.env.example`) are read by
 | `MIN_CONFIDENCE_TO_REWARD` | `0.55` | Below this no reward is attached |
 | `MAX_PHOTO_BYTES` | `262144` | Verification photo limit |
 | `POLYGON_CHAIN_ID` | `80002` | Chain id reported by the stub minter |
+| `MPESA_MODE` | `auto` | `auto`, `daraja` or `simulate` |
+| `MPESA_ENV` | `sandbox` | `sandbox` or `production` |
+| `MPESA_CONSUMER_KEY` / `MPESA_CONSUMER_SECRET` | empty | Daraja app credentials |
+| `MPESA_B2C_SHORTCODE` | empty | B2C shortcode (`600000` in the sandbox) |
+| `MPESA_INITIATOR_NAME` | empty | B2C initiator (`testapi` in the sandbox) |
+| `MPESA_SECURITY_CREDENTIAL` | empty | Encrypted initiator password |
+| `MPESA_CALLBACK_BASE_URL` | empty | Public HTTPS origin for callbacks |
+| `MPESA_KES_PER_EST` | `1.00` | Conversion rate |
+| `MPESA_MIN_KES` / `MPESA_MAX_KES` | `10` / `150000` | Payout limits |
+
+`DARAJA_CONSUMER_KEY`, `DARAJA_CONSUMER_SECRET`, `DARAJA_ENVIRONMENT` and
+`DARAJA_SECURITY_CREDENTIAL` are accepted as aliases.
 
 Frontend: set `VITE_API_URL` to the API origin if it is not served from the same
 origin (or proxied).

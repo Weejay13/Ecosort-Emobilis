@@ -13,6 +13,8 @@ import type {
   WalletChallenge,
   WalletSummary,
   Material,
+  MpesaConfig,
+  MpesaPayout,
 } from './types'
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
@@ -159,6 +161,18 @@ export const api = {
 
   recentVerifications(limit = 25): Promise<{ verifications: RecentVerification[] }> {
     return request(`/api/v1/recycler/verifications/?limit=${limit}`)
+  },
+
+  mpesaCashout(input: {
+    phone: string
+    amountKes: number
+    idempotencyKey?: string
+  }): Promise<{ payout: MpesaPayout; balance: Balance; mpesa: MpesaConfig }> {
+    return request('/api/v1/mpesa/cashout/', { method: 'POST', body: input })
+  },
+
+  mpesaPayouts(limit = 20): Promise<{ payouts: MpesaPayout[] }> {
+    return request(`/api/v1/mpesa/payouts/?limit=${limit}`)
   },
 
   walletChallenge(): Promise<WalletChallenge> {

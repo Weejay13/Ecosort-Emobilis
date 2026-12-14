@@ -47,6 +47,7 @@ export interface User {
   email: string | null
   walletAddress: string | null
   walletVerified: boolean
+  phoneNumber: string | null
   role: UserRole
   collectionPointId: string | null
   isDemo: boolean
@@ -107,9 +108,47 @@ export interface CollectionPoint {
 
 export interface Balance {
   settled: string
+  available: string
+  paidOut: string
   pending: string
   lifetimeMinted: string
   counts: { pending: number; minted: number; expired: number }
+}
+
+export type MpesaPayoutStatus = 'initiated' | 'pending' | 'success' | 'failed'
+
+export interface MpesaPayout {
+  id: string
+  phone: string
+  amountKes: string
+  tokenAmount: string
+  status: MpesaPayoutStatus
+  mode: 'simulate' | 'daraja'
+  simulated: boolean
+  environment: 'sandbox' | 'production'
+  receipt: string | null
+  resultCode: number | null
+  resultDesc: string | null
+  failureReason: string | null
+  createdAt: string
+  completedAt: string | null
+  isDemo: boolean
+}
+
+export interface MpesaConfig {
+  mode: 'simulate' | 'daraja'
+  simulated: boolean
+  environment: string
+  currency: string
+  rate: string
+  minKes: string
+  maxKes: string
+  detail: string
+  configured: boolean
+}
+
+export interface MpesaInfo extends MpesaConfig {
+  payouts: MpesaPayout[]
 }
 
 export interface WalletTransaction {
@@ -143,6 +182,7 @@ export interface WalletSummary {
   pending: PendingReward[]
   chain: { network: string; chainId: number; provider: string; simulated: boolean }
   onChain: { available: boolean; balance: string | null; detail: string }
+  mpesa: MpesaInfo
 }
 
 export interface RecyclerMaterialVolume {

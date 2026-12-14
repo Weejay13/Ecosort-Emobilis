@@ -97,14 +97,19 @@ export default function HomePage() {
       ) : (
         <Card tone="brand" className="balance-card">
           <div className="row-between">
-            <span className="balance-label">Settled balance</span>
+            <span className="balance-label">Available balance</span>
             <TrendingUp size={16} color="var(--green-300)" />
           </div>
           <div className="balance-value">
-            <span className="number">{formatEst(balance?.settled ?? '0')}</span>
+            <span className="number">{formatEst(balance?.available ?? '0')}</span>
             <span className="unit">EST</span>
           </div>
-          <p className="balance-sub">Tokens that exist because a collector confirmed the item.</p>
+          <p className="balance-sub">
+            Confirmed tokens you can still spend or cash out.
+            {Number(balance?.paidOut ?? 0) > 0
+              ? ` ${formatEst(balance?.settled ?? '0')} issued, ${formatEst(balance?.paidOut ?? '0')} EST already cashed out.`
+              : ''}
+          </p>
           {(balance?.counts.pending ?? 0) > 0 ? (
             <div className="pending-panel">
               <Lock size={15} />

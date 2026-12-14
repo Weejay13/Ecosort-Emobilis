@@ -64,6 +64,15 @@ PROOF_STATUS_CHOICES = [
     ('reorged', 'reorged'),
 ]
 
+MPESA_PAYOUT_STATUS_CHOICES = [
+    ('initiated', 'initiated'),
+    ('pending', 'pending'),
+    ('success', 'success'),
+    ('failed', 'failed'),
+]
+
+MPESA_MODE_CHOICES = [('simulate', 'simulate'), ('daraja', 'daraja')]
+
 OUTCOME_CHOICES = [('accepted', 'accepted'), ('rejected', 'rejected')]
 
 # The ONLY legal reward transitions. ``pending -> minted`` is absent on purpose:
@@ -117,6 +126,10 @@ class User(AbstractBaseUser, PermissionsMixin):
     # the user signs a server-issued challenge proving they control it.
     wallet_address = models.CharField(max_length=64, null=True, blank=True)
     wallet_verified_at = models.DateTimeField(null=True, blank=True)
+
+    # Optional, stored in E.164 form (2547XXXXXXXX) after the first M-Pesa
+    # cash-out. Kept out of registration on purpose.
+    phone_number = models.CharField(max_length=20, null=True, blank=True)
 
     # Present for collector/recycler users: the site they operate.
     collection_point = models.ForeignKey(
@@ -285,6 +298,60 @@ class VerificationEvent(models.Model):
 # ---------------------------------------------------------------------------
 # Wallet linking
 # ---------------------------------------------------------------------------
+
+
+class MpesaPayout(models.Model):
+    """A request to send confirmed reward value to a user's M-Pesa number.
+
+    The reward balance is never stored on the user. ``available`` is derived as
+    minted rewards minus every payout that has not failed, so a payout that is
+    pending still reserves its tokens and cannot be spent twice.
+
+    ``mode`` records whether the request actually went to Daraja or was answered
+    by the local simulator; both are surfaced in the API and the UI.
+    """
+
+    id = models.CharField(primary_key=True, max_length=40, default=ids.mpesa_payout_id, editable=False)
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name='mpesa_payouts')
+    phone = models.CharField(max_length=20)
+    token_amount = models.DecimalField(max_digits=10, decimal_places=2)
+    amount_kes = models.DecimalField(max_digits=10, decimal_places=2)
+    status = models.CharField(max_length=12, choices=MPESA_PAYOUT_STATUS_CHOICES, default='initiated')
+    mode = models.CharField(max_length=12, choices=MPESA_MODE_CHOICES, default='simulate')
+    environment = models.CharField(max_length=12, default='sandbox')
+
+    # B2C round-trip identifiers. The originator id is generated before the
+    # request and is the only safe way to match an asynchronous callback.
+    originator_conversation_id = models.CharField(max_length=64, unique=True)
+    conversation_id = models.CharField(max_length=64, null=True, blank=True, db_index=True)
+    idempotency_key = models.CharField(max_length=80, null=True, blank=True)
+
+    receipt = models.CharField(max_length=32, null=True, blank=True)
+    result_code = models.IntegerField(null=True, blank=True)
+    result_desc = models.TextField(null=True, blank=True)
+    failure_reason = models.TextField(null=True, blank=True)
+
+    is_demo = models.BooleanField(default=False)
+    created_at = models.DateTimeField(default=timezone.now)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['user', '-created_at'])]
+        constraints = [
+            models.CheckConstraint(condition=Q(token_amount__gt=0), name='payout_tokens_positive'),
+            models.CheckConstraint(condition=Q(amount_kes__gt=0), name='payout_kes_positive'),
+            # Two users may independently choose the same retry key; it only
+            # has to be unique for the wallet that sends it.
+            models.UniqueConstraint(
+                fields=['user', 'idempotency_key'],
+                condition=Q(idempotency_key__isnull=False),
+                name='unique_payout_idempotency_per_user',
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f'KES {self.amount_kes} to {self.phone} ({self.status})'
 
 
 class WalletChallenge(models.Model):

@@ -34,6 +34,15 @@ PasswordChangeRequest = inline_serializer(
     },
 )
 
+MpesaCashoutRequest = inline_serializer(
+    'MpesaCashout',
+    {
+        'phone': serializers.CharField(help_text='Kenyan number, e.g. 0712 345 678'),
+        'amountKes': serializers.DecimalField(max_digits=10, decimal_places=2),
+        'idempotencyKey': serializers.CharField(required=False, max_length=80),
+    },
+)
+
 WalletProofRequest = inline_serializer(
     'WalletProof',
     {

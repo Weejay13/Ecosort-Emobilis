@@ -954,6 +954,27 @@ select.input {
   color: rgba(255, 255, 255, 0.85);
 }
 
+.cashout-quote {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--green-100);
+  border-radius: var(--radius-md);
+  background: var(--green-50);
+}
+
+.cashout-quote > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cashout-quote strong {
+  font-size: 15px;
+}
+
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2231,5 +2252,11 @@ select.input {
   .table th:nth-child(3),
   .table td:nth-child(3) {
     display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .cashout-quote {
+    grid-template-columns: 1fr;
   }
 }

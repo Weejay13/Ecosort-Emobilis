@@ -12,7 +12,7 @@ from django.db import connection
 
 from api.models import Reward, User
 from api.serializers import amount_str, iso
-from api.services import classifier
+from api.services import classifier, mpesa
 from api.services.minter import get_minter
 from api.services.scans import aggregate_user_rewards
 
@@ -31,6 +31,7 @@ def health() -> dict:
             'simulated': get_minter().is_simulated,
             'network': get_minter().network,
         },
+        'mpesa': mpesa.payout_health(),
     }
 
 
@@ -102,6 +103,7 @@ def summary(user: User) -> dict:
             'simulated': minter.is_simulated,
         },
         'onChain': on_chain,
+        'mpesa': mpesa.wallet_block(user),
     }
 
 

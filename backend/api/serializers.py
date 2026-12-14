@@ -26,6 +26,7 @@ def serialize_user(user) -> dict:
         'email': user.email,
         'walletAddress': user.wallet_address,
         'walletVerified': user.wallet_verified,
+        'phoneNumber': user.phone_number,
         'role': user.role,
         'collectionPointId': user.collection_point_id,
         'isDemo': user.is_demo,

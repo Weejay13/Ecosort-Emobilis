@@ -22,6 +22,7 @@ from api.exceptions import ApiError
 from api.models import User
 from api.schema import (
     LoginRequest,
+    MpesaCashoutRequest,
     PasswordChangeRequest,
     RegisterRequest,
     ScanRequest,
@@ -30,6 +31,7 @@ from api.schema import (
 )
 from api.serializers import serialize_user
 from api.services import auth as auth_service
+from api.services import mpesa as mpesa_service
 from api.services import recycler as recycler_service
 from api.services import scans as scan_service
 from api.services import schedule, verification as verification_service, wallet as wallet_service
@@ -412,12 +414,91 @@ class AuthHealthView(APIView):
 class WalletView(APIView):
     @extend_schema(
         tags=['wallet'],
-        summary='Balance, transactions, pending rewards and chain status',
+        summary='Balance, transactions, pending rewards, M-Pesa payouts and chain status',
         description=(
-            'Settled balance only counts rewards that minted WITH a transaction hash. '
+            '`settled` only counts rewards that minted WITH a transaction hash. '
+            '`available` subtracts payouts that are initiated, pending or successful. '
             '`onChain` is kept separate so a chain outage never makes the local balance look lost.'
         ),
         responses={200: OpenApiTypes.OBJECT},
     )
     def get(self, request):
         return Response(wallet_service.summary(request.user))
+
+
+# ---------------------------------------------------------------------------
+# M-Pesa B2C cash-out
+# ---------------------------------------------------------------------------
+
+
+class MpesaCashoutView(APIView):
+    @extend_schema(
+        tags=['mpesa'],
+        summary='Cash out confirmed rewards to M-Pesa',
+        description=(
+            'Debits confirmed tokens and sends the KES value to the given phone. With no '
+            'Daraja credentials the local simulator returns a SIM receipt; with credentials '
+            'the real B2C request is sent and the callback settles it. The client may send an '
+            '`idempotencyKey` to make retries safe.'
+        ),
+        request=MpesaCashoutRequest,
+        responses={
+            201: OpenApiTypes.OBJECT,
+            200: OpenApiTypes.OBJECT,
+            400: OpenApiTypes.OBJECT,
+            403: OpenApiTypes.OBJECT,
+            502: OpenApiTypes.OBJECT,
+            503: OpenApiTypes.OBJECT,
+        },
+    )
+    def post(self, request):
+        result = mpesa_service.initiate_cashout(request.user, request.data)
+        return Response(result, status=200 if result.get('replayed') else 201)
+
+
+class MpesaPayoutListView(APIView):
+    @extend_schema(
+        tags=['mpesa'],
+        summary='Your M-Pesa cash-out history',
+        parameters=[OpenApiParameter('limit', OpenApiTypes.INT, description='Default 20, max 100')],
+        responses={200: OpenApiTypes.OBJECT},
+    )
+    def get(self, request):
+        limit = clamp_int(request.query_params.get('limit'), 20, 1, 100)
+        return Response({'payouts': mpesa_service.list_payouts(request.user, limit)})
+
+
+class MpesaResultView(APIView):
+    """Safaricom's B2C result callback. Public by necessity; not user data."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        tags=['mpesa'],
+        summary='Daraja B2C result callback',
+        description=(
+            'Called by Safaricom, not by the browser. Matches the payout by '
+            'OriginatorConversationID or ConversationID and settles it once. '
+            'Always acknowledges, as Daraja requires.'
+        ),
+        request=None,
+        responses={200: OpenApiTypes.OBJECT},
+    )
+    def post(self, request):
+        return Response(mpesa_service.handle_result(request.data))
+
+
+class MpesaTimeoutView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        tags=['mpesa'],
+        summary='Daraja B2C queue timeout callback',
+        description='A queue timeout is not a final result. The payout stays reserved.',
+        request=None,
+        responses={200: OpenApiTypes.OBJECT},
+    )
+    def post(self, request):
+        return Response(mpesa_service.handle_timeout(request.data))

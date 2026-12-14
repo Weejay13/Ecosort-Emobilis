@@ -4,6 +4,15 @@ export function formatEst(amount: string | number, decimals = 2): string {
   return n.toFixed(decimals).replace(/\.00+$/, '').replace(/(\.\d)0$/, '$1')
 }
 
+export function formatKes(amount: string | number, decimals = 2): string {
+  const n = typeof amount === 'string' ? Number(amount) : amount
+  if (!Number.isFinite(n)) return 'KES 0'
+  return `KES ${n.toLocaleString('en-KE', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  })}`
+}
+
 export function formatWeight(grams: number | null | undefined): string {
   if (grams === null || grams === undefined) return 'not weighed'
   if (grams >= 1000) return `${(grams / 1000).toFixed(grams >= 10_000 ? 0 : 1)} kg`

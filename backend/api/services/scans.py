@@ -19,7 +19,15 @@ from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
 from api.exceptions import ApiError
-from api.models import MATERIALS, REWARDABLE_MATERIALS, CollectionPoint, Reward, Scan, User
+from api.models import (
+    MATERIALS,
+    REWARDABLE_MATERIALS,
+    CollectionPoint,
+    MpesaPayout,
+    Reward,
+    Scan,
+    User,
+)
 from api.serializers import amount_str, serialize_point, serialize_reward, serialize_scan
 from api.services import classifier, ids, schedule
 from api.services.guidance import MATERIAL_BLURB, MATERIAL_LABELS, guidance_for
@@ -201,6 +209,15 @@ def aggregate_user_rewards(user: User) -> dict:
         or Decimal('0')
     )
     lifetime = rewards.filter(status='minted').aggregate(total=Sum('amount'))['total'] or Decimal('0')
+    # A payout that is initiated, pending or successful has reserved its
+    # tokens. Only a failed payout releases them again.
+    paid_out = (
+        MpesaPayout.objects.filter(
+            user=user, status__in=['initiated', 'pending', 'success']
+        ).aggregate(total=Sum('token_amount'))['total']
+        or Decimal('0')
+    )
+    available = max(settled - paid_out, Decimal('0'))
     counts = rewards.aggregate(
         pending=Count('id', filter=Q(status__in=['pending', 'verified'])),
         minted=Count('id', filter=Q(status='minted')),
@@ -208,6 +225,8 @@ def aggregate_user_rewards(user: User) -> dict:
     )
     return {
         'settled': amount_str(settled),
+        'available': amount_str(available),
+        'paidOut': amount_str(paid_out),
         'pending': amount_str(pending),
         'lifetimeMinted': amount_str(lifetime),
         'counts': {

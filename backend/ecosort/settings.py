@@ -9,7 +9,22 @@ not here.
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Local configuration lives in backend/.env, or in the repository root .env.
+# Existing environment variables always win over the files.
+load_dotenv(BASE_DIR / '.env', override=False)
+load_dotenv(BASE_DIR.parent / '.env', override=False)
+
+
+def _env_first(*keys: str, default: str = '') -> str:
+    for key in keys:
+        value = os.environ.get(key)
+        if value is not None and value != '':
+            return value
+    return default
 
 
 def _env_bool(key: str, fallback: bool) -> bool:
@@ -31,7 +46,9 @@ SECRET_KEY = os.environ.get(
     'dev-only-insecure-key-change-me-before-deploying-anywhere',
 )
 DEBUG = _env_bool('DJANGO_DEBUG', True)
-ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
+ALLOWED_HOSTS = os.environ.get(
+    'DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,.ngrok-free.dev,.ngrok.app'
+).split(',')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -141,6 +158,7 @@ SPECTACULAR_SETTINGS = {
         {'name': 'scans', 'description': 'Scanning opens a pending reward. It never mints.'},
         {'name': 'verification', 'description': 'The only route to a settled token.'},
         {'name': 'wallet', 'description': 'Balances derived from settled rewards, and wallet linking.'},
+        {'name': 'mpesa', 'description': 'B2C cash-out of confirmed rewards, with a Daraja sandbox mode and a local simulator.'},
         {'name': 'recycler', 'description': 'Collector and recycler recovery data.'},
         {'name': 'ops', 'description': 'Maintenance endpoints for privileged accounts.'},
     ],
@@ -179,6 +197,26 @@ MIN_CONFIDENCE_TO_REWARD = float(os.environ.get('MIN_CONFIDENCE_TO_REWARD', '0.5
 MAX_PHOTO_BYTES = _env_int('MAX_PHOTO_BYTES', 262_144)
 CHAIN_ID = _env_int('POLYGON_CHAIN_ID', 80002)
 SEED_DEMO_DATA = _env_bool('SEED_DEMO_DATA', False)
+
+# ---------------------------------------------------------------------------
+# M-Pesa B2C (cash-out of confirmed rewards)
+# ---------------------------------------------------------------------------
+# auto = use Daraja when all credentials are present, otherwise simulate.
+# daraja = force the real API and fail when credentials are incomplete.
+# simulate = never contact Safaricom.
+MPESA_MODE = _env_first('MPESA_MODE', default='auto')
+# DARAJA_* names are accepted so an existing Daraja .env keeps working.
+MPESA_ENV = _env_first('MPESA_ENV', 'DARAJA_ENVIRONMENT', default='sandbox')
+MPESA_CONSUMER_KEY = _env_first('MPESA_CONSUMER_KEY', 'DARAJA_CONSUMER_KEY')
+MPESA_CONSUMER_SECRET = _env_first('MPESA_CONSUMER_SECRET', 'DARAJA_CONSUMER_SECRET')
+MPESA_B2C_SHORTCODE = _env_first('MPESA_B2C_SHORTCODE')
+MPESA_INITIATOR_NAME = _env_first('MPESA_INITIATOR_NAME')
+MPESA_SECURITY_CREDENTIAL = _env_first('MPESA_SECURITY_CREDENTIAL', 'DARAJA_SECURITY_CREDENTIAL')
+MPESA_CALLBACK_BASE_URL = _env_first('MPESA_CALLBACK_BASE_URL')
+MPESA_KES_PER_EST = os.environ.get('MPESA_KES_PER_EST', '1.00')
+MPESA_MIN_KES = os.environ.get('MPESA_MIN_KES', '10.00')
+MPESA_MAX_KES = os.environ.get('MPESA_MAX_KES', '150000.00')
+MPESA_HTTP_TIMEOUT_SECONDS = _env_int('MPESA_HTTP_TIMEOUT_SECONDS', 20)
 
 # Login throttling. In-process cache; fine for a single instance, and documented
 # as a limitation rather than pretended to be distributed.
