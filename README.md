@@ -75,6 +75,40 @@ matters. No real tokens exist.
 Collector and recycler accounts cannot be self-registered. They are provisioned
 by EcoSort (or by the seeder) -- there is no public path to those roles.
 
+## Photos and classification
+
+The Scan page accepts a dragged or dropped file, a file-picker selection, or a
+live camera photo. On a laptop, **Take a photo with your camera** opens the
+webcam through `getUserMedia`; on a phone it opens the camera. Camera access
+requires `localhost` or an HTTPS origin, so the Vite dev server and an ngrok
+tunnel both work. The photo is compressed in the browser before upload, and the
+camera stream is stopped as soon as the capture modal closes.
+
+Classification is wired end to end, but **no trained model is used**:
+
+- `backend/api/services/classifier.py` is a deterministic stub. It hashes the
+  image bytes to choose a material and label, and derives a made-up confidence
+  value from the same hash.
+- There are no model weights or ML dependencies in this repository.
+- The UI labels the result as a stub and treats the confidence as an estimate,
+  never an accuracy figure.
+- The API accepts an optional `onDevice` payload for a future client-side model,
+  but the web client does not send one.
+
+The mobile snapshot under `.backup/` does not change that. It contains an
+optional server-side OpenAI vision provider and a TFLite inference scaffold, but
+its checked-in `.env` selects `CLASSIFIER_PROVIDER=mock`, no `.tflite` weights are
+present, and its tensor preprocessing deliberately throws. Real ML there required
+explicitly enabling the hosted provider (with `OPENAI_API_KEY`) or adding a model
+and finishing the preprocessing, so it was not active by default either.
+
+To use a real model here, the cleanest options are a hosted vision API behind the
+existing classifier boundary or a small local model such as MobileNet or
+EfficientNet-Lite. Wire it into `classifier.py`, set `modelAuthoritative` only
+when a real model produced the result, and keep the collector-confirmation rule
+unchanged. Do not publish an accuracy figure without measuring it on a held-out
+set of photos.
+
 ## M-Pesa cash-out
 
 Confirmed EcoTokens can be paid out to a Kenyan M-Pesa number. A payout debits
@@ -199,12 +233,13 @@ Interactive API documentation (OpenAPI 3) is served by Django:
 
 ## What is different from the mobile app
 
-- **No on-device classifier.** The web client uploads the compressed photo and
-  the server's deterministic stub classifies it. No model weights exist in this
-  repository, on purpose.
-- **No QR scanning camera.** The collector picks the site from the list of
-  sites they operate and types (or pastes) the user's code. The server-side
-  rules are identical.
+- **No on-device classifier in the web client.** The web client uploads the
+  compressed photo and the server's deterministic stub classifies it. The
+  `.backup` mobile snapshot has a TFLite slot, but no model weights and no
+  working JPEG-to-tensor step. See [Photos and classification](#photos-and-classification).
+- **No QR scanning camera.** The camera is only for taking an item photo. The
+  collector picks the site from the list of sites they operate and types (or
+  pastes) the user's code. The server-side rules are identical.
 - **Token auth instead of opaque sessions.** DRF tokens are stored server-side;
   `logout-all` deletes every token for the account.
 - **Wallet linking** works with a browser wallet (MetaMask-style
@@ -220,7 +255,7 @@ Backend environment variables (see `backend/.env.example`) are read by
 | --- | --- | --- |
 | `DJANGO_SECRET_KEY` | dev key | Set a real one before deploying |
 | `DJANGO_DEBUG` | `true` | |
-| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | |
+| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1,.ngrok-free.dev,.ngrok.app` | Hosts Django accepts |
 | `CORS_ORIGINS` | `http://localhost:5173,...` | Allowed browser origins |
 | `PENDING_REWARD_TTL_HOURS` | `72` | How long a pending reward lives |
 | `MIN_CONFIDENCE_TO_REWARD` | `0.55` | Below this no reward is attached |
@@ -235,6 +270,7 @@ Backend environment variables (see `backend/.env.example`) are read by
 | `MPESA_CALLBACK_BASE_URL` | empty | Public HTTPS origin for callbacks |
 | `MPESA_KES_PER_EST` | `1.00` | Conversion rate |
 | `MPESA_MIN_KES` / `MPESA_MAX_KES` | `10` / `150000` | Payout limits |
+| `MPESA_HTTP_TIMEOUT_SECONDS` | `20` | Daraja request timeout |
 
 `DARAJA_CONSUMER_KEY`, `DARAJA_CONSUMER_SECRET`, `DARAJA_ENVIRONMENT` and
 `DARAJA_SECURITY_CREDENTIAL` are accepted as aliases.
