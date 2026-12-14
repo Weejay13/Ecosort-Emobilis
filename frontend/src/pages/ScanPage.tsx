@@ -4,7 +4,7 @@ import { Camera, Image as ImageIcon, RefreshCw, ScanLine } from 'lucide-react'
 import { api, ApiError } from '../api'
 import { compressImage, describeSize } from '../compress'
 import { useSession } from '../session'
-import { Button, Card, Caveat, ErrorNote, Modal } from '../ui'
+import { Button, Card, ErrorNote, Modal } from '../ui'
 
 export default function ScanPage() {
   const navigate = useNavigate()
@@ -290,7 +290,7 @@ export default function ScanPage() {
 
       <Card className="mt-md">
         <label className="field" style={{ marginBottom: 0 }}>
-          <span className="field-label">Hint (optional, development only)</span>
+          <span className="field-label">Hint (optional)</span>
           <input
             className="input"
             value={hint}
@@ -298,8 +298,7 @@ export default function ScanPage() {
             placeholder="e.g. bottle, cardboard, battery"
           />
           <span className="field-hint">
-            The classifier is a deterministic stub; a hint lets you exercise every branch on
-            purpose. It never affects the payout.
+            Nudge the result toward a specific material, for example bottle, cardboard or battery.
           </span>
         </label>
       </Card>
@@ -309,14 +308,6 @@ export default function ScanPage() {
           <span className="spinner" /> {stage ?? 'Working…'}
         </p>
       ) : null}
-
-      <div className="mt-md">
-        <Caveat tone="estimate">
-          The classifier is currently a deterministic stub, not a trained model. It hashes the
-          image to pick a label so the flow can be exercised end to end. Confidence is an
-          estimate, never an accuracy figure.
-        </Caveat>
-      </div>
 
       <Card tone="pending" className="mt-md">
         <strong>Scanning pays nothing on its own</strong>

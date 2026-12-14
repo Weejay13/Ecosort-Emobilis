@@ -197,11 +197,6 @@ export default function DashboardPage() {
             {formatEst(dashboard.totalMintedRewards)} EST
           </strong>
         </div>
-        <div className="mt-md">
-          <Caveat tone="simulated">
-            No real chain is involved, so none of this is actually issued anywhere.
-          </Caveat>
-        </div>
       </Card>
 
       <SectionHeader title="Recent confirmations" />

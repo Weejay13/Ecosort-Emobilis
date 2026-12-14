@@ -80,9 +80,6 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             </div>
           </div>
         </div>
-        <p className="auth-footnote">
-          Development build · classifier and chain are simulated · no real tokens exist
-        </p>
       </aside>
 
       <section className="auth-panel">

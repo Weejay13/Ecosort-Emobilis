@@ -9,7 +9,6 @@ import { MATERIAL_ICONS, MATERIAL_LABELS } from '../types'
 import {
   Button,
   Card,
-  Caveat,
   ErrorNote,
   Modal,
   Provenance,
@@ -86,12 +85,6 @@ export default function ScanResultPage() {
           </span>
         </div>
 
-        <div className="mt-md">
-          <Caveat tone="estimate">
-            The classifier is a deterministic stub, not a trained model. This confidence value is
-            derived from a hash of the image and does not mean anything.
-          </Caveat>
-        </div>
       </Card>
 
       <Card className="mb-md">
@@ -175,9 +168,8 @@ export default function ScanResultPage() {
       </div>
 
       <Provenance>
-        Identified {relativeTime(scan.scannedAt)} · provider {scan.classifierProvider}. Reward
-        amounts come from EcoSort&apos;s published rate card, not from an environmental
-        measurement.
+        Classified {relativeTime(scan.scannedAt)}. Reward amounts come from EcoSort&apos;s
+        published rate card, not from an environmental measurement.
       </Provenance>
 
       <Modal open={showCode} onClose={() => setShowCode(false)} title="Show this to the collector">

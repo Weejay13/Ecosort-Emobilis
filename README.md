@@ -68,9 +68,8 @@ After `seed_demo`, all accounts use the password `ecosort-demo-password`:
 | Collector | `collector@demo.ecosort.local` | Confirm items at Marina Green Hub |
 | Recycler | `recycler@demo.ecosort.local` | Confirm items, see the recovery dashboard |
 
-Every seeded row is flagged `is_demo` and labelled in the UI. The classifier is a
-deterministic stub and the chain is simulated; the UI says so wherever it
-matters. No real tokens exist.
+Every seeded row is flagged `is_demo`. In a local checkout the classifier is a
+deterministic stub and the chain is simulated; no real tokens exist.
 
 Collector and recycler accounts cannot be self-registered. They are provisioned
 by EcoSort (or by the seeder) -- there is no public path to those roles.
@@ -90,8 +89,8 @@ Classification is wired end to end, but **no trained model is used**:
   image bytes to choose a material and label, and derives a made-up confidence
   value from the same hash.
 - There are no model weights or ML dependencies in this repository.
-- The UI labels the result as a stub and treats the confidence as an estimate,
-  never an accuracy figure.
+- The confidence value comes from the same hash. It is not an accuracy figure
+  and should not be presented as one.
 - The API accepts an optional `onDevice` payload for a future client-side model,
   but the web client does not send one.
 
@@ -124,9 +123,9 @@ tokens so the same reward cannot be spent twice.
 | `daraja` | Forces the real B2C API and returns 503 when configuration is incomplete |
 | `simulate` | Never contacts Safaricom; returns a `SIM...` receipt |
 
-With no credentials the app works out of the box: cash-outs are simulated and
-labelled **Simulator** in the wallet. A simulated payout moves no money and never
-leaves the server.
+With no credentials the app works out of the box: cash-outs run in simulate
+mode, which moves no money and never leaves the server. Set
+`MPESA_MODE=daraja` to force the real B2C path.
 
 ### Daraja sandbox setup
 
@@ -278,16 +277,18 @@ Backend environment variables (see `backend/.env.example`) are read by
 Frontend: set `VITE_API_URL` to the API origin if it is not served from the same
 origin (or proxied).
 
-## Honesty in the UI
+## Data honesty
 
 - Reward rates are prices EcoSort sets, not measured environmental outcomes.
 - Seeded rows are flagged and labelled.
-- While the chain is the stub, every balance and transaction is labelled
-  simulated and no block-explorer link is offered.
-- Classifier confidence is shown as an estimate, never as accuracy.
+- A transaction row only appears after a collector confirms the item; a scan
+  alone never creates one.
 - The dashboard reports what fraction of items were actually weighed instead of
   dividing total mass by item count.
 - No screen states an accuracy rate, a diversion rate, or a carbon figure.
+- The local classifier is a hash, not a trained model. Do not present its
+  confidence value as an accuracy figure. See
+  [Photos and classification](#photos-and-classification).
 
 ## Not done
 

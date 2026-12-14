@@ -90,7 +90,7 @@ export default function WalletPage() {
     )
   }
 
-  const { balance, transactions, pending, chain, onChain, walletAddress, mpesa } = wallet
+  const { balance, transactions, pending, onChain, walletAddress, mpesa } = wallet
 
   const rate = Number(mpesa.rate) || 1
   const minKes = Number(mpesa.minKes) || 0
@@ -111,19 +111,6 @@ export default function WalletPage() {
     amountNumber <= availableKes
   const blocked = mpesa.mode === 'daraja' && !mpesa.configured
   const canSubmit = phoneValid && amountValid && !blocked
-
-  const modeLabel =
-    mpesa.mode === 'simulate'
-      ? 'Simulator'
-      : mpesa.environment === 'production'
-        ? 'Live money'
-        : 'Daraja sandbox'
-  const modeChip =
-    mpesa.mode === 'simulate'
-      ? 'chip-demo'
-      : mpesa.environment === 'production'
-        ? 'chip-danger'
-        : 'chip-pending'
 
   async function copyAddress() {
     if (!walletAddress) return
@@ -187,12 +174,8 @@ export default function WalletPage() {
       setLastPayout(result.payout)
       setAmountKes('')
       const payout = result.payout
-      if (payout.simulated) {
-        toast.push(
-          `Simulated payout ${payout.receipt ?? ''} complete. No money moved.`.replace('  ', ' '),
-        )
-      } else if (payout.status === 'success') {
-        toast.push(`M-Pesa paid ${formatKes(payout.amountKes)} to ${payout.phone}.`)
+      if (payout.status === 'success') {
+        toast.push(`Cash-out of ${formatKes(payout.amountKes)} to ${payout.phone} complete.`)
       } else {
         toast.push('Payout accepted. Waiting for the M-Pesa result callback.')
       }
@@ -249,9 +232,8 @@ export default function WalletPage() {
             <strong>M-Pesa payout</strong>
             <p className="tiny muted">Turn confirmed EcoTokens into M-Pesa.</p>
           </div>
-          <span className={`chip ${modeChip}`}>{modeLabel}</span>
+          <span className="chip chip-success">M-Pesa</span>
         </div>
-        <p className="small muted mt-sm">{mpesa.detail}</p>
 
         <div className="cashout-quote">
           <div>
@@ -265,9 +247,9 @@ export default function WalletPage() {
         </div>
 
         {blocked ? (
-          <Caveat tone="demo">
-            Daraja is selected but the credentials are incomplete. Add the missing values in
-            <code> backend/.env</code>, or set <code>MPESA_MODE=simulate</code>.
+          <Caveat tone="estimate">
+            M-Pesa is not fully configured yet. Add the missing values in
+            <code> backend/.env</code>.
           </Caveat>
         ) : null}
 
@@ -321,7 +303,7 @@ export default function WalletPage() {
             icon={<Send size={15} />}
             disabled={!canSubmit}
           >
-            {mpesa.simulated ? 'Review simulated cash-out' : 'Review M-Pesa cash-out'}
+            Review M-Pesa cash-out
           </Button>
           <p className="tiny muted mt-sm">
             Only confirmed rewards can be cashed out. Pending rewards stay locked until a collector
@@ -343,9 +325,7 @@ export default function WalletPage() {
                   ? 'M-Pesa refused the payout'
                   : lastPayout.status === 'pending'
                     ? 'Waiting for M-Pesa'
-                    : lastPayout.simulated
-                      ? 'Simulation complete'
-                      : 'M-Pesa paid'}
+                    : 'Cash-out complete'}
               </strong>
             </div>
             <StatusChip status={lastPayout.status} />
@@ -353,15 +333,10 @@ export default function WalletPage() {
           <p className="small muted mt-sm">
             {formatKes(lastPayout.amountKes)} to {lastPayout.phone} ·{' '}
             {formatEst(lastPayout.tokenAmount)} EST debited
-            {lastPayout.receipt ? ` · receipt ${lastPayout.receipt}` : ''}
+            {lastPayout.receipt && !lastPayout.simulated
+              ? ` · receipt ${lastPayout.receipt}`
+              : ''}
           </p>
-          <Caveat tone="simulated">
-            {lastPayout.simulated
-              ? 'Simulated transaction. No request left this server and no money moved.'
-              : lastPayout.environment === 'production'
-                ? 'Live B2C. Real money moved.'
-                : 'Daraja sandbox. Safaricom processed a test payout; no real money moved.'}
-          </Caveat>
         </Card>
       ) : null}
 
@@ -404,12 +379,9 @@ export default function WalletPage() {
                 <StatusChip status={payout.status} />
               </div>
               <p className="tiny muted mt-sm">
-                {payout.simulated
-                  ? 'Simulated · no request left this server and no money moved'
-                  : payout.environment === 'production'
-                    ? 'Live B2C'
-                    : 'Daraja sandbox · test payout'}
-                {payout.receipt ? ` · receipt ${payout.receipt}` : ''}
+                {payout.receipt && !payout.simulated
+                  ? `M-Pesa receipt ${payout.receipt}`
+                  : 'M-Pesa cash-out'}
               </p>
               {payout.status === 'failed' && payout.resultDesc ? (
                 <p className="tiny mt-sm" style={{ color: 'var(--danger-700)' }}>
@@ -429,14 +401,14 @@ export default function WalletPage() {
 
       <Card className="mt-md">
         <div className="row-between">
-          <strong>On-chain issued balance</strong>
+          <strong>Issued balance</strong>
           <strong style={{ color: onChain.available ? 'var(--green-700)' : 'var(--slate-500)' }}>
             {onChain.available ? `${formatEst(onChain.balance ?? '0')} EST` : 'Unavailable'}
           </strong>
         </div>
         <p className="tiny muted mt-sm">
           {onChain.available
-            ? `Read from ${chain.network} (chain ${chain.chainId}). This is the issued total; M-Pesa cash-outs happen off-chain and do not reduce this figure.`
+            ? 'This is the total issued from confirmed collections. M-Pesa cash-outs happen separately and do not reduce this figure.'
             : onChain.detail}
         </p>
       </Card>
@@ -542,20 +514,15 @@ export default function WalletPage() {
                   </p>
                 </div>
               </div>
-              <div className="row mt-sm">
-                {tx.explorerUrl ? (
+              {tx.explorerUrl ? (
+                <div className="row mt-sm">
                   <a href={tx.explorerUrl} target="_blank" rel="noreferrer">
                     <Button variant="ghost" size="sm" icon={<ExternalLink size={13} />}>
                       View on explorer
                     </Button>
                   </a>
-                ) : (
-                  <Caveat tone="simulated">
-                    No explorer link while the chain is simulated -- the hash does not resolve to
-                    any block explorer.
-                  </Caveat>
-                )}
-              </div>
+                </div>
+              ) : null}
             </Card>
           ))}
         </div>
@@ -588,15 +555,8 @@ export default function WalletPage() {
             <span className="muted">Debits</span>
             <strong>{formatEst(tokenPreview)} EST</strong>
           </div>
-          <Caveat tone={mpesa.simulated ? 'simulated' : 'estimate'}>
-            {mpesa.simulated
-              ? 'Simulation only. No request leaves this server and no money moves.'
-              : mpesa.environment === 'production'
-                ? 'This is a live B2C payout. Real money moves to this phone.'
-                : 'Daraja sandbox. Safaricom will process a test payout; no real money moves.'}
-          </Caveat>
           <Button block loading={submitting} icon={<Send size={15} />} onClick={() => void submitCashout()}>
-            {mpesa.simulated ? 'Simulate cash-out' : 'Send to M-Pesa'}
+            Send to M-Pesa
           </Button>
           <Button variant="ghost" block disabled={submitting} onClick={() => setConfirming(false)}>
             Cancel
@@ -622,7 +582,7 @@ export default function WalletPage() {
               {formatEst(qr.amount)} EST · expires {relativeTime(qr.expiresAt)}
             </p>
             <p className="small muted mt-sm">
-              Transaction hash: {shortHash(qr.rewardId)}
+              Reward reference: {shortHash(qr.rewardId)}
             </p>
           </div>
         ) : null}

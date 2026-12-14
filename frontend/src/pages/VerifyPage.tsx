@@ -22,7 +22,6 @@ import { MATERIALS, MATERIAL_ICONS, MATERIAL_LABELS } from '../types'
 import {
   Button,
   Card,
-  Caveat,
   ErrorNote,
   Field,
   Provenance,
@@ -150,7 +149,7 @@ export default function VerifyPage() {
         <h1 style={{ fontSize: 20 }}>Collector access only</h1>
         <p className="small mt-sm" style={{ lineHeight: 1.65 }}>
           Only a registered collector or recycler can confirm an item. Sign in with a collector
-          account to test this flow.
+          account to confirm an item.
         </p>
         <Link to="/">
           <Button variant="secondary" className="mt-md">
@@ -462,14 +461,6 @@ export default function VerifyPage() {
               <p className="mono mt-sm" style={{ color: 'var(--ink)' }}>
                 {result.chain.txHash}
               </p>
-              {result.chain.simulated ? (
-                <div className="mt-sm">
-                  <Caveat tone="simulated">
-                    The blockchain is simulated. This is not a real transaction and the hash
-                    resolves to nothing.
-                  </Caveat>
-                </div>
-              ) : null}
             </div>
           ) : null}
 
@@ -483,8 +474,7 @@ export default function VerifyPage() {
       ) : null}
 
       <Provenance>
-        Every confirmation is written to an immutable record. Once a real chain is configured it
-        is published as a proof-of-recycling event.
+        Every confirmation is recorded and linked to the reward it settles.
       </Provenance>
     </>
   )

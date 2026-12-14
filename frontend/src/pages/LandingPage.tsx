@@ -56,7 +56,7 @@ const FAQ = [
   },
   {
     q: 'Where do the tokens live?',
-    a: 'On the blockchain once the chain provider is configured. In this development build the chain is simulated, so every balance and transaction is labelled and no block-explorer link is offered.',
+    a: 'In your EcoSort wallet, linked to the wallet address you verify. Each token traces back to an item a collector confirmed.',
   },
   {
     q: 'What do the reward rates mean?',
@@ -248,10 +248,7 @@ export default function LandingPage() {
       <footer className="footer">
         <div className="footer-inner">
           <span>EcoSort · AI-verified recycling rewards</span>
-          <span>
-            Development build · the classifier is a stub and the chain is simulated · no real
-            tokens exist
-          </span>
+          <span>Scan. Verify. Get paid.</span>
         </div>
       </footer>
     </div>

@@ -10,7 +10,6 @@ import {
   Banner,
   Button,
   Card,
-  Caveat,
   ErrorNote,
   Provenance,
   SectionHeader,
@@ -71,15 +70,6 @@ export default function HomePage() {
       </div>
 
       {error ? <ErrorNote message={error} onRetry={() => void load()} /> : null}
-
-      {wallet?.chain.simulated ? (
-        <div className="mb-md">
-          <Caveat tone="simulated">
-            The blockchain is simulated. No tokens exist on any network and no transaction hashes
-            are real.
-          </Caveat>
-        </div>
-      ) : null}
 
       {loading && !balance ? (
         <div className="stack-sm">
