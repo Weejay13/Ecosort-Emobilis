@@ -12,8 +12,8 @@ export const MATERIAL_COLORS: Record<Material, string> = {
 
 /**
  * Daily volume as an SVG area chart. Hand-rolled rather than pulling in a
- * charting library: this is one path and a gradient, and a dependency would
- * cost more than it saves.
+ * charting library: this is one path and one filled area, and a dependency
+ * would cost more than it saves.
  */
 export function TrendChart({ points }: { points: RecyclerTrendPoint[] }) {
   const tail = points.slice(-14)
@@ -44,12 +44,6 @@ export function TrendChart({ points }: { points: RecyclerTrendPoint[] }) {
         role="img"
         aria-label="Daily confirmed items"
       >
-        <defs>
-          <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#17a673" stopOpacity="0.26" />
-            <stop offset="100%" stopColor="#17a673" stopOpacity="0" />
-          </linearGradient>
-        </defs>
         {[0.25, 0.5, 0.75].map((fraction) => {
           const y = padY + (height - padY * 2) * fraction
           return (
