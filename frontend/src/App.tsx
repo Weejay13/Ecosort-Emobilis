@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   BrowserRouter,
   Link,
@@ -6,17 +6,24 @@ import {
   NavLink,
   Route,
   Routes,
+  useLocation,
 } from 'react-router-dom'
 import {
   Activity,
+  ChevronsLeft,
+  ChevronsRight,
   House,
   LayoutDashboard,
   LogOut,
   MapPin,
   QrCode,
   ScanLine,
+  ShieldCheck,
   Wallet,
 } from 'lucide-react'
+import { api } from './api'
+import { formatEst, formatKes } from './format'
+import type { WalletSummary } from './types'
 import { SessionProvider, useSession } from './session'
 import { Spinner, ToastProvider } from './ui'
 import AuthPage from './pages/AuthPage'
@@ -46,46 +53,118 @@ function Protected({ children }: { children: ReactNode }) {
 
 function Layout({ children }: { children: ReactNode }) {
   const { user, signOut } = useSession()
+  const location = useLocation()
   const isVerifier = user?.role === 'collector' || user?.role === 'recycler'
+  const [walletSummary, setWalletSummary] = useState<WalletSummary | null>(null)
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem('ecosort.sidebarCollapsed') === '1',
+  )
+
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    api
+      .wallet()
+      .then((result) => {
+        if (!cancelled) setWalletSummary(result)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [user, location.pathname])
+
+  function toggleCollapsed() {
+    setCollapsed((value) => {
+      localStorage.setItem('ecosort.sidebarCollapsed', value ? '0' : '1')
+      return !value
+    })
+  }
+
+  const pendingCount = walletSummary?.pending.length ?? 0
 
   const links = [
-    { to: '/', label: 'Home', icon: <House size={16} />, end: true },
-    { to: '/scan', label: 'Scan', icon: <ScanLine size={16} /> },
-    { to: '/activity', label: 'Activity', icon: <Activity size={16} /> },
-    { to: '/wallet', label: 'Wallet', icon: <Wallet size={16} /> },
-    { to: '/points', label: 'Points', icon: <MapPin size={16} /> },
+    { to: '/', label: 'Home', icon: <House size={16} />, end: true, badge: 0 },
+    { to: '/scan', label: 'Scan', icon: <ScanLine size={16} />, badge: 0 },
+    { to: '/activity', label: 'Activity', icon: <Activity size={16} />, badge: 0 },
+    { to: '/wallet', label: 'Wallet', icon: <Wallet size={16} />, badge: pendingCount },
+    { to: '/points', label: 'Points', icon: <MapPin size={16} />, badge: 0 },
   ]
   const verifierLinks = [
     { to: '/verify', label: 'Verify', icon: <QrCode size={16} /> },
     { to: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={16} /> },
   ]
 
-  function renderLink(link: (typeof links)[number]) {
+  function renderLink(link: {
+    to: string
+    label: string
+    icon: ReactNode
+    end?: boolean
+    badge?: number
+  }) {
+    const badge = link.badge ?? 0
     return (
       <NavLink
         key={link.to}
         to={link.to}
-        end={'end' in link ? link.end : undefined}
+        end={link.end}
         title={link.label}
         className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
       >
-        {link.icon}
+        <span className="side-link-icon">{link.icon}</span>
         <span className="side-nav-text">{link.label}</span>
+        {badge > 0 ? <span className="side-badge">{badge}</span> : null}
       </NavLink>
     )
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${collapsed ? ' sidebar-collapsed' : ''}`}>
       <aside className="sidebar">
-        <Link to="/" className="brand" title="EcoSort home">
-          <span className="brand-mark">♻</span>
-          <span className="brand-word">EcoSort</span>
-        </Link>
+        <div className="sidebar-top">
+          <Link to="/" className="brand" title="EcoSort home">
+            <span className="brand-mark">♻</span>
+            <span className="brand-word">EcoSort</span>
+          </Link>
+          <button
+            className="icon-button sidebar-collapse"
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
+          </button>
+        </div>
+
+        {walletSummary ? (
+          <Link to="/wallet" className="side-balance" title="Open your wallet">
+            <span className="side-balance-label">Available balance</span>
+            <span className="side-balance-value">
+              {formatEst(walletSummary.balance.available)}{' '}
+              <span className="side-balance-unit">EST</span>
+            </span>
+            <span className="side-balance-sub">
+              {pendingCount} pending · {formatEst(walletSummary.balance.pending)} EST locked
+            </span>
+          </Link>
+        ) : null}
 
         <nav className="side-nav" aria-label="Main">
           <span className="side-nav-section">Menu</span>
           {links.map(renderLink)}
+          {user && !user.walletVerified ? (
+            <NavLink
+              to="/wallet/link"
+              title="Link a wallet to get paid"
+              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+            >
+              <span className="side-link-icon">
+                <ShieldCheck size={16} />
+              </span>
+              <span className="side-nav-text">Link wallet</span>
+              <span className="side-dot" aria-label="Action needed" />
+            </NavLink>
+          ) : null}
           {isVerifier ? (
             <>
               <span className="side-nav-section">Collections</span>
@@ -98,17 +177,25 @@ function Layout({ children }: { children: ReactNode }) {
           <div className="sidebar-foot">
             <div className="user-chip">
               <span className="avatar">{user.name.slice(0, 1)}</span>
-              <span className="name">{user.name.split(' ')[0]}</span>
-              <span className="role">{user.role}</span>
+              <span className="user-chip-text">
+                <span className="name">{user.name}</span>
+                <span className="role">{user.role}</span>
+              </span>
             </div>
             <button
-              className="icon-button"
+              className="side-signout"
               onClick={() => void signOut()}
               aria-label="Sign out"
               title="Sign out"
             >
-              <LogOut size={17} />
+              <LogOut size={16} />
+              <span className="side-nav-text">Sign out</span>
             </button>
+            {walletSummary ? (
+              <p className="sidebar-version">
+                1 EST = {formatKes(walletSummary.mpesa.rate)} via M-Pesa
+              </p>
+            ) : null}
           </div>
         ) : null}
       </aside>
