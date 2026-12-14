@@ -209,7 +209,7 @@ export default function WalletPage() {
       <Card tone="brand" className="balance-card">
         <div className="row-between">
           <span className="balance-label">Available to cash out</span>
-          <WalletIcon size={16} color="var(--green-300)" />
+          <WalletIcon size={16} color="var(--accent)" />
         </div>
         <div className="balance-value">
           <span className="number">{formatEst(balance.available)}</span>

@@ -88,7 +88,7 @@ export default function HomePage() {
         <Card tone="brand" className="balance-card">
           <div className="row-between">
             <span className="balance-label">Available balance</span>
-            <TrendingUp size={16} color="var(--green-300)" />
+            <TrendingUp size={16} color="var(--accent)" />
           </div>
           <div className="balance-value">
             <span className="number">{formatEst(balance?.available ?? '0')}</span>

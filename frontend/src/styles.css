@@ -3,6 +3,19 @@
    ========================================================================== */
 
 :root {
+  /* Brand: deep navy. Green is reserved for success / eco-positive states. */
+  --navy-950: #071a2e;
+  --navy-900: #0b2c4a;
+  --navy-800: #14365e;
+  --navy-700: #1b4f82;
+  --navy-600: #2563a8;
+  --navy-500: #3d7cb8;
+  --navy-400: #5b8cc0;
+  --navy-300: #9dbedd;
+  --navy-100: #dce8f5;
+  --navy-50: #eef3f9;
+  --accent: #e8a317;
+
   --green-950: #062a20;
   --green-900: #0a3d2e;
   --green-800: #0e5240;
@@ -14,15 +27,15 @@
   --green-100: #d1fae5;
   --green-50: #ecfdf5;
 
-  --ink: #10231c;
-  --slate-700: #34443d;
-  --slate-500: #667a71;
-  --slate-400: #8fa29a;
-  --slate-300: #c3d0ca;
-  --slate-200: #e2eae6;
-  --slate-100: #f1f5f3;
+  --ink: #12212f;
+  --slate-700: #33475b;
+  --slate-500: #607487;
+  --slate-400: #8a9bae;
+  --slate-300: #c3d0de;
+  --slate-200: #e0e7ef;
+  --slate-100: #eef2f6;
   --white: #ffffff;
-  --bg: #f7faf8;
+  --bg: #f6f8fa;
 
   --amber-700: #b45309;
   --amber-bg: #fffbeb;
@@ -39,10 +52,10 @@
   --radius-lg: 16px;
   --radius-xl: 24px;
 
-  --shadow-sm: 0 1px 2px rgba(16, 35, 28, 0.05), 0 1px 3px rgba(16, 35, 28, 0.04);
-  --shadow-md: 0 10px 30px rgba(16, 35, 28, 0.08);
-  --shadow-lg: 0 24px 60px rgba(16, 35, 28, 0.14);
-  --ring: 0 0 0 3px rgba(23, 166, 115, 0.28);
+  --shadow-sm: 0 1px 2px rgba(18, 33, 47, 0.05), 0 1px 3px rgba(18, 33, 47, 0.04);
+  --shadow-md: 0 10px 30px rgba(18, 33, 47, 0.08);
+  --shadow-lg: 0 24px 60px rgba(18, 33, 47, 0.14);
+  --ring: 0 0 0 3px rgba(27, 79, 130, 0.28);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   --font: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
@@ -76,8 +89,8 @@ body {
 }
 
 ::selection {
-  background: var(--green-100);
-  color: var(--green-900);
+  background: var(--navy-100);
+  color: var(--navy-900);
 }
 
 :focus-visible {
@@ -115,7 +128,7 @@ p {
 }
 
 a {
-  color: var(--green-700);
+  color: var(--navy-700);
   text-decoration: none;
 }
 
@@ -183,8 +196,8 @@ textarea {
   display: grid;
   place-items: center;
   color: var(--white);
-  background: var(--green-700);
-  box-shadow: 0 4px 12px rgba(15, 107, 79, 0.3);
+  background: var(--navy-700);
+  box-shadow: 0 4px 12px rgba(11, 44, 74, 0.3);
   font-size: 17px;
 }
 
@@ -219,8 +232,8 @@ textarea {
 }
 
 .nav-link.active {
-  background: var(--green-50);
-  color: var(--green-800);
+  background: var(--navy-50);
+  color: var(--navy-800);
   font-weight: 600;
 }
 
@@ -248,8 +261,8 @@ textarea {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--green-100);
-  color: var(--green-800);
+  background: var(--navy-100);
+  color: var(--navy-800);
   font-weight: 700;
   font-size: 13px;
   text-transform: uppercase;
@@ -421,7 +434,7 @@ textarea {
 .card-brand {
   border: none;
   color: var(--white);
-  background: var(--green-800);
+  background: var(--navy-800);
   box-shadow: var(--shadow-md);
 }
 
@@ -508,12 +521,12 @@ textarea {
 }
 
 .btn-primary {
-  background: var(--green-700);
+  background: var(--navy-700);
   color: var(--white);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--green-800);
+  background: var(--navy-800);
 }
 
 .btn-secondary {
@@ -528,13 +541,13 @@ textarea {
 
 .btn-ghost {
   background: transparent;
-  color: var(--green-700);
+  color: var(--navy-700);
   padding-left: 8px;
   padding-right: 8px;
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: var(--green-50);
+  background: var(--navy-50);
 }
 
 .btn-danger {
@@ -562,7 +575,7 @@ textarea {
   gap: 4px;
   border: none;
   background: none;
-  color: var(--green-700);
+  color: var(--navy-700);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -600,7 +613,7 @@ textarea {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: var(--green-50);
+  background: var(--navy-50);
   display: grid;
   place-items: center;
   font-size: 18px;
@@ -696,8 +709,8 @@ textarea {
   border-radius: 14px;
   display: grid;
   place-items: center;
-  background: var(--green-50);
-  color: var(--green-700);
+  background: var(--navy-50);
+  color: var(--navy-700);
   margin-bottom: 4px;
 }
 
@@ -738,8 +751,8 @@ textarea {
 }
 
 .input:focus {
-  border-color: var(--green-500);
-  box-shadow: 0 0 0 3px rgba(23, 166, 115, 0.15);
+  border-color: var(--navy-500);
+  box-shadow: 0 0 0 3px rgba(27, 79, 130, 0.15);
 }
 
 textarea.input {
@@ -749,7 +762,7 @@ textarea.input {
 
 select.input {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23667a71' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23607487' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-position: calc(100% - 12px) 50%;
   background-size: 12px 8px;
   background-repeat: no-repeat;
@@ -784,8 +797,8 @@ select.input {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: var(--green-900);
-  border-right: 1px solid var(--green-800);
+  background: var(--navy-900);
+  border-right: 1px solid var(--navy-800);
 }
 
 .auth-hero .brand {
@@ -835,7 +848,7 @@ select.input {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  color: var(--green-300);
+  color: var(--navy-300);
 }
 
 .auth-footnote {
@@ -880,10 +893,10 @@ select.input {
   margin-top: 24px;
   padding: 12px 14px;
   border-radius: var(--radius-md);
-  background: var(--green-50);
-  border: 1px solid var(--green-100);
+  background: var(--navy-50);
+  border: 1px solid var(--navy-100);
   font-size: 12px;
-  color: var(--green-800);
+  color: var(--navy-800);
   line-height: 1.6;
 }
 
@@ -925,7 +938,7 @@ select.input {
 .balance-value .unit {
   font-size: 18px;
   font-weight: 700;
-  color: var(--green-300);
+  color: var(--accent);
 }
 
 .balance-sub {
@@ -952,9 +965,9 @@ select.input {
   gap: 12px;
   margin: 14px 0 16px;
   padding: 12px 14px;
-  border: 1px solid var(--green-100);
+  border: 1px solid var(--navy-100);
   border-radius: var(--radius-md);
-  background: var(--green-50);
+  background: var(--navy-50);
 }
 
 .cashout-quote > div {
@@ -1058,7 +1071,7 @@ select.input {
   width: 100%;
   min-height: 4px;
   border-radius: 3px 3px 0 0;
-  background: var(--green-500);
+  background: var(--navy-500);
 }
 
 /* --------------------------------------------------------------------------
@@ -1136,17 +1149,17 @@ select.input {
   gap: 8px;
   text-align: center;
   padding: 54px 24px;
-  border: 2px dashed var(--green-300);
+  border: 2px dashed var(--navy-300);
   border-radius: var(--radius-xl);
-  background: var(--green-50);
+  background: var(--navy-50);
   cursor: pointer;
   transition: border-color 140ms ease, background 140ms ease;
 }
 
 .dropzone:hover,
 .dropzone.dragging {
-  border-color: var(--green-500);
-  background: #e3f8ef;
+  border-color: var(--navy-500);
+  background: var(--navy-100);
 }
 
 .dropzone-icon {
@@ -1156,7 +1169,7 @@ select.input {
   background: var(--white);
   display: grid;
   place-items: center;
-  color: var(--green-700);
+  color: var(--navy-700);
   box-shadow: var(--shadow-sm);
   margin-bottom: 4px;
 }
@@ -1173,7 +1186,7 @@ select.input {
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: var(--radius-md);
-  background: var(--green-950);
+  background: var(--navy-950);
 }
 
 .camera-video {
@@ -1239,7 +1252,7 @@ select.input {
 }
 
 .step.active {
-  color: var(--green-800);
+  color: var(--navy-800);
 }
 
 .step.done {
@@ -1259,7 +1272,7 @@ select.input {
 }
 
 .step.active .step-dot {
-  background: var(--green-700);
+  background: var(--navy-700);
   color: var(--white);
 }
 
@@ -1295,12 +1308,12 @@ select.input {
 }
 
 .material-chip:hover {
-  border-color: var(--green-400);
+  border-color: var(--navy-400);
 }
 
 .material-chip.active {
-  background: var(--green-700);
-  border-color: var(--green-700);
+  background: var(--navy-700);
+  border-color: var(--navy-700);
   color: var(--white);
 }
 
@@ -1401,7 +1414,7 @@ select.input {
   height: 16px;
   border-radius: 50%;
   border: 2px solid var(--slate-200);
-  border-top-color: var(--green-600);
+  border-top-color: var(--navy-600);
   animation: spin 700ms linear infinite;
   display: inline-block;
   flex-shrink: 0;
@@ -1553,7 +1566,7 @@ select.input {
   gap: 10px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: var(--green-900);
+  background: var(--navy-900);
   color: var(--white);
   box-shadow: var(--shadow-lg);
   font-size: 13.5px;
@@ -1564,7 +1577,7 @@ select.input {
 .toast-icon {
   flex-shrink: 0;
   margin-top: 1px;
-  color: var(--green-300);
+  color: var(--navy-300);
 }
 
 .toast-error {
@@ -1618,12 +1631,12 @@ select.input {
 }
 
 .area-chart .area {
-  fill: var(--green-100);
+  fill: var(--navy-100);
 }
 
 .area-chart .line {
   fill: none;
-  stroke: var(--green-600);
+  stroke: var(--navy-600);
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -1631,14 +1644,14 @@ select.input {
 
 .area-chart .dot {
   fill: var(--white);
-  stroke: var(--green-600);
+  stroke: var(--navy-600);
   stroke-width: 2;
   transition: r 120ms ease;
 }
 
 .area-chart .dot:hover {
   r: 5.5;
-  fill: var(--green-100);
+  fill: var(--navy-100);
 }
 
 .chart-axis {
@@ -1790,7 +1803,7 @@ select.input {
   border-radius: var(--radius-lg);
   padding: 18px;
   color: var(--white);
-  background: var(--green-800);
+  background: var(--navy-800);
 }
 
 .preview-balance .balance-value .number {
@@ -1855,9 +1868,9 @@ select.input {
 
 .fact {
   padding: 18px 20px;
-  border-left: 2px solid var(--green-500);
+  border-left: 2px solid var(--navy-500);
   border-radius: 0 12px 12px 0;
-  background: var(--green-50);
+  background: var(--navy-50);
 }
 
 .fact strong {
@@ -1906,7 +1919,7 @@ select.input {
 
 .faq summary::after {
   content: '+';
-  color: var(--green-700);
+  color: var(--navy-700);
   font-weight: 700;
   font-size: 18px;
   line-height: 1;
@@ -2055,8 +2068,8 @@ select.input {
   border-radius: 12px;
   display: grid;
   place-items: center;
-  background: var(--green-50);
-  color: var(--green-700);
+  background: var(--navy-50);
+  color: var(--navy-700);
 }
 
 .landing-step-num {
@@ -2082,7 +2095,7 @@ select.input {
   border-radius: var(--radius-xl);
   padding: 44px;
   color: var(--white);
-  background: var(--green-900);
+  background: var(--navy-900);
   box-shadow: var(--shadow-md);
 }
 
@@ -2138,7 +2151,7 @@ select.input {
 }
 
 .landing-rule-row svg {
-  color: var(--green-300);
+  color: var(--navy-300);
   flex-shrink: 0;
   margin-top: 2px;
 }

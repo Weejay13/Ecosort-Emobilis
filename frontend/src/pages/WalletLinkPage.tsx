@@ -122,7 +122,7 @@ export default function WalletLinkPage() {
 
       <Card className="mb-md">
         <div className="row">
-          <ShieldCheck size={18} color="var(--green-700)" />
+          <ShieldCheck size={18} color="var(--navy-700)" />
           <strong>How this works</strong>
         </div>
         <ol className="small muted mt-sm" style={{ paddingLeft: 18, lineHeight: 1.8 }}>
@@ -140,15 +140,15 @@ export default function WalletLinkPage() {
             <pre
               className="mt-md"
               style={{
-                background: 'var(--green-50)',
-                border: '1px solid var(--green-100)',
+                background: 'var(--navy-50)',
+                border: '1px solid var(--navy-100)',
                 borderRadius: 10,
                 padding: 14,
                 fontFamily: 'var(--mono)',
                 fontSize: 12,
                 whiteSpace: 'pre-wrap',
                 margin: '12px 0 0',
-                color: 'var(--green-900)',
+                color: 'var(--navy-900)',
               }}
             >
               {challenge.message}
